@@ -229,7 +229,7 @@ time includes preprocessing and prediction on one native thread.
 | Multiple Linear Regression | 27,565,127 | 12,446,303 | 8.636 × 10¹⁴ | 29,386,400 | 0.5128 | 0.051 s | 19.0 KiB |
 | KNN, K=15, distance weights | 20,302,683 | 6,185,001 | 4.726 × 10¹⁴ | 21,739,515 | 0.7334 | 16.06 s | 919.5 KiB |
 
-**Public deployment model:** Multiple Linear Regression. Selection used the
+**Phase 7 public deployment baseline:** Multiple Linear Regression. Selection used the
 lowest training CV RMSE among public-release-eligible pipelines. KNN won the
 accuracy comparison but retains 89,532 training vectors and their asking prices.
 The verified public copy is `models/best_model.joblib`, with its input schema,
@@ -237,13 +237,53 @@ evaluation results, dependency versions, and limitations in
 [the model metadata](models/best_model.metadata.json).
 
 Linear Regression returned nonpositive predictions for 13.6% of the holdout.
-Phase 8 should suppress these outputs and present supported predictions as
-historical asking-price estimates. Validate on newer, independently grouped
-listings before using the model for current-market estimates. For Community
-Cloud, use the Python and dependency versions in the metadata.
+This motivated the positive-price experiment below. For Community Cloud, use
+the Python and dependency versions recorded with the deployed artifact.
 [Streamlit deployment documentation](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy),
 [scikit-learn model persistence](https://scikit-learn.org/stable/model_persistence).
 
 See [the evaluation report](reports/metrics/test_evaluation.json) for metrics
 by city, property type, price band, neighborhood training support, and
 anonymized high-error cases. Figures are in `reports/figures/`.
+
+### Production Model Optimization
+
+Run `python -m src.optimize_models` to compare models using the original
+training partition. The 22,252 listings from the Phase 7 benchmark are excluded.
+Five-fold grouped CV on 70,783 development listings ranks the candidates by mean
+RMSE. A separate group split of 18,749 original training listings assesses the
+selected specification alongside the original algorithms. The KNN configuration
+was inherited from Phase 6, where it was tuned on the larger training partition.
+
+| Model | Development CV RMSE | Internal MAE | Internal RMSE | Internal R² | Nonpositive estimates |
+|---|---:|---:|---:|---:|---:|
+| Linear Regression (PKR target) | PKR 27.48M | PKR 12.41M | PKR 28.05M | 0.5306 | 2,839 |
+| KNN, K=15, distance weights | PKR 19.95M | PKR 6.44M | PKR 22.19M | 0.7063 | 0 |
+| Histogram gradient boosting, Gamma loss | PKR 19.66M | PKR 6.10M | PKR 20.71M | 0.7442 | 0 |
+
+The selected model uses Gamma loss with a log link to produce positive prices.
+Among the 682 internal assessment listings asking at least PKR 10 crore, RMSE
+fell from PKR 127.05M to PKR 96.44M against Linear Regression. The selected
+model still underestimated those listings by PKR 32.22M on average.
+Log-target Linear Regression and Ridge produced positive values but extrapolated
+poorly on extreme-area listings. See the [optimization report](reports/metrics/model_optimization.json)
+for the full candidate comparison, error breakdown, and timings.
+
+The new [production pipeline](models/production_model.joblib) was refit on all
+89,532 original training listings. The [production metadata](models/production_model.metadata.json)
+records the schema, configuration, dependency versions, and release audit.
+Use the recorded environment on Community Cloud and call the validated
+prediction API:
+
+```python
+from src.prediction import load_production_model, predict_prices
+
+model = load_production_model()
+prices_pkr = predict_prices(model, listings_df)
+```
+
+Pass a DataFrame with `city`, `location`, `property_type`, `area_sqft`,
+`bedrooms`, and `baths`. The API requires an observed city and property type
+and a measured positive area. The model can handle an unfamiliar neighborhood
+or missing room counts. Invalid inputs or outputs raise an error. Use fresh,
+later-period listings for current-market validation.

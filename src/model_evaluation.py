@@ -128,17 +128,7 @@ def public_release_audit(pipeline: Pipeline) -> dict:
     if type(regressor) is not LinearRegression:
         return {"eligible": False, "reason": "Unexpected regressor type."}
 
-    features = pipeline.named_steps["features"]
-    columns = features.named_steps["columns"]
-    transformers = columns.named_transformers_
-    encoders = (transformers["category"], transformers["neighborhood"])
-    labels = [
-        str(label)
-        for encoder in encoders
-        for group in encoder.categories_
-        for label in group
-    ]
-    flagged = sum(bool(CONTACT_OR_ADDRESS.search(label)) for label in labels)
+    checked, flagged = audit_category_labels(pipeline.named_steps["features"])
     allowed = regressor.get_params().keys() | {
         "n_features_in_",
         "feature_names_in_",
@@ -156,10 +146,22 @@ def public_release_audit(pipeline: Pipeline) -> dict:
     return {
         "eligible": True,
         "retained_training_rows": 0,
-        "category_labels_checked": len(labels),
+        "category_labels_checked": checked,
         "flagged_category_labels": 0,
         "reason": "Linear coefficients, preprocessing aggregates, and locality/category labels only.",
     }
+
+
+def audit_category_labels(features: Pipeline) -> tuple[int, int]:
+    transformers = features.named_steps["columns"].named_transformers_
+    encoders = (transformers["category"], transformers["neighborhood"])
+    labels = [
+        str(label)
+        for encoder in encoders
+        for group in encoder.categories_
+        for label in group
+    ]
+    return len(labels), sum(bool(CONTACT_OR_ADDRESS.search(label)) for label in labels)
 
 
 def _file_sha256(path: Path) -> str:

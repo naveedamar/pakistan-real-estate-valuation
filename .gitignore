@@ -36,6 +36,7 @@ Thumbs.db
 # Generated model pipelines
 /models/**/*.joblib
 !/models/best_model.joblib
+!/models/production_model.joblib
 
 # Credentials and local settings
 .env

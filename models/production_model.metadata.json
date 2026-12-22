@@ -1,0 +1,114 @@
+{
+  "model": "histogram_boosting_gamma",
+  "configuration": {
+    "algorithm": "HistGradientBoostingRegressor",
+    "target_transform": "identity",
+    "parameters": {
+      "categorical_features": "from_dtype",
+      "early_stopping": false,
+      "interaction_cst": null,
+      "l2_regularization": 0.1,
+      "learning_rate": 0.08,
+      "loss": "gamma",
+      "max_bins": 255,
+      "max_depth": null,
+      "max_features": 1.0,
+      "max_iter": 180,
+      "max_leaf_nodes": 31,
+      "min_samples_leaf": 40,
+      "monotonic_cst": null,
+      "n_iter_no_change": 10,
+      "quantile": null,
+      "random_state": 42,
+      "scoring": "loss",
+      "tol": 1e-07,
+      "validation_fraction": 0.1,
+      "verbose": 0,
+      "warm_start": false
+    }
+  },
+  "required_input_features": [
+    "city",
+    "location",
+    "property_type",
+    "area_sqft",
+    "bedrooms",
+    "baths"
+  ],
+  "prediction_target": "Historical residential sale listing asking price",
+  "prediction_units": "PKR",
+  "artifact": {
+    "filename": "production_model.joblib",
+    "sha256": "3733c095ba584c14bd8f300098bcc1bbd6e17f9604734b58d6bda321dbdd8ec7",
+    "bytes": 282816,
+    "fit_seconds": 5.744445874999656,
+    "mean_single_prediction_ms_including_validation": 12.857148343755398,
+    "round_trip_rows": 32
+  },
+  "public_release_audit": {
+    "eligible": true,
+    "retained_training_rows": 0,
+    "category_labels_checked": 1491,
+    "flagged_category_labels": 0,
+    "trees": 180,
+    "smallest_leaf_rows": 40,
+    "max_feature_bin_thresholds": 78,
+    "reason": "Histogram thresholds, trees with aggregated leaf values, and preprocessing aggregates."
+  },
+  "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "joblib": "1.6.0",
+    "threadpoolctl": "3.8.0"
+  },
+  "training_rows": 89532,
+  "internal_assessment": {
+    "rows": 18749,
+    "nonfinite_predictions": 0,
+    "nonpositive_predictions": 0,
+    "mae_pkr": 6095423.467603142,
+    "mse_pkr_squared": 428710778284768.25,
+    "rmse_pkr": 20705332.122059,
+    "r2": 0.7441610773228592,
+    "mean_error_pkr": -554762.7751557337,
+    "high_value_bands": {
+      "5_crore_and_above": {
+        "rows": 2241,
+        "mae_pkr": 25866727.557213895,
+        "mse_pkr_squared": 3138109027777260.0,
+        "rmse_pkr": 56018827.44022103,
+        "r2": 0.524174903523841,
+        "mean_error_pkr": -12841545.347346481,
+        "squared_error_share": 0.874918044117588,
+        "underestimated_fraction": 0.7090584560464078
+      },
+      "10_crore_and_above": {
+        "rows": 682,
+        "mae_pkr": 51115730.447275795,
+        "mse_pkr_squared": 9300810510293638.0,
+        "rmse_pkr": 96440709.81848712,
+        "r2": 0.24429648940261972,
+        "mean_error_pkr": -32215707.44973907,
+        "squared_error_share": 0.7891556308023039,
+        "underestimated_fraction": 0.6818181818181818
+      }
+    },
+    "area_100000_sqft_and_above": {
+      "rows": 22,
+      "max_prediction_pkr": 164823790.35875452,
+      "squared_error_share": 0.03286308069460227
+    },
+    "fit_seconds_including_features": 4.651638471001206,
+    "prediction_seconds_including_features": 0.4552481020000414
+  },
+  "limitations": [
+    "Asking prices from five cities in 2018\u20132019 are historical listings.",
+    "Internal assessment uses rows from the original training partition and the same market snapshot.",
+    "Grouping limits probable repost overlap but cannot establish unique underlying properties.",
+    "Rare neighborhoods share a bucket. Cities and property types absent from training are rejected.",
+    "Expensive homes can be underestimated. Independent later-period validation is still required."
+  ]
+}

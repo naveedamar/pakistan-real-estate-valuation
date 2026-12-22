@@ -1,0 +1,1019 @@
+{
+  "protocol": {
+    "historical_benchmark": "test_evaluation.json",
+    "historical_holdout_rows_excluded": 22252,
+    "development_rows": 70783,
+    "internal_assessment_rows": 18749,
+    "development_groups": 34667,
+    "internal_assessment_groups": 8667,
+    "partition_seed": 42,
+    "development_cv": "5-fold GroupKFold",
+    "ranking": "Mean fold RMSE among positive, public-release-eligible designs.",
+    "knn_note": "The KNN configuration was inherited from Phase 6, which previously used the entire original training partition for CV."
+  },
+  "dataset_sha256": "a7fb31c4015797b8235242892f76cd88a05d8f5d4179926973962761ae13503c",
+  "development_folds": [
+    {
+      "fold": 1,
+      "fit_rows": 56626,
+      "validation_rows": 14157,
+      "feature_seconds": 0.18711914799860097,
+      "boosting_dense_bytes": 40487876
+    },
+    {
+      "fold": 2,
+      "fit_rows": 56626,
+      "validation_rows": 14157,
+      "feature_seconds": 0.16257566399872303,
+      "boosting_dense_bytes": 40487876
+    },
+    {
+      "fold": 3,
+      "fit_rows": 56626,
+      "validation_rows": 14157,
+      "feature_seconds": 0.1617785560010816,
+      "boosting_dense_bytes": 40487876
+    },
+    {
+      "fold": 4,
+      "fit_rows": 56627,
+      "validation_rows": 14156,
+      "feature_seconds": 0.15945297899997968,
+      "boosting_dense_bytes": 40487876
+    },
+    {
+      "fold": 5,
+      "fit_rows": 56627,
+      "validation_rows": 14156,
+      "feature_seconds": 0.16963179000049422,
+      "boosting_dense_bytes": 40487876
+    }
+  ],
+  "development_candidates": {
+    "linear_pkr_baseline": {
+      "config": {
+        "algorithm": "LinearRegression",
+        "target_transform": "identity",
+        "parameters": {
+          "copy_X": true,
+          "fit_intercept": true,
+          "n_jobs": null,
+          "positive": false,
+          "tol": 1e-06
+        }
+      },
+      "positive_price_design": false,
+      "public_release_audit": {
+        "eligible": true,
+        "retained_training_rows": 0,
+        "category_labels_checked": 1385,
+        "flagged_category_labels": 0,
+        "reason": "Linear coefficients and preprocessing aggregates."
+      },
+      "mean_fold_rmse_pkr": 27484849.303981066,
+      "out_of_fold": {
+        "rows": 70783,
+        "nonfinite_predictions": 0,
+        "nonpositive_predictions": 11125,
+        "mae_pkr": 12728011.48297248,
+        "mse_pkr_squared": 756710449729654.1,
+        "rmse_pkr": 27508370.53934046,
+        "r2": 0.537985163194802,
+        "mean_error_pkr": 25126.217472706157,
+        "high_value_bands": {
+          "5_crore_and_above": {
+            "rows": 7858,
+            "mae_pkr": 35237375.3275133,
+            "mse_pkr_squared": 5220576611014103.0,
+            "rmse_pkr": 72253557.77409236,
+            "r2": 0.19218357874836478,
+            "mean_error_pkr": -23756354.17428112,
+            "squared_error_share": 0.7658995265004065,
+            "underestimated_fraction": 0.6597098498345635
+          },
+          "10_crore_and_above": {
+            "rows": 2926,
+            "mae_pkr": 71981599.17968047,
+            "mse_pkr_squared": 1.3248728065366606e+16,
+            "rmse_pkr": 115103119.26862194,
+            "r2": -0.3004042996962819,
+            "mean_error_pkr": -66986882.06400715,
+            "squared_error_share": 0.7237520571515529,
+            "underestimated_fraction": 0.9224196855775804
+          }
+        },
+        "area_100000_sqft_and_above": {
+          "rows": 80,
+          "max_prediction_pkr": 318999781.95719963,
+          "squared_error_share": 0.04758567653687708
+        }
+      },
+      "folds": [
+        {
+          "rmse_pkr": 26697594.518064808,
+          "fit_seconds": 0.06009273699964979,
+          "prediction_seconds": 0.0002871979995688889
+        },
+        {
+          "rmse_pkr": 26184337.216159713,
+          "fit_seconds": 0.030944390000513522,
+          "prediction_seconds": 0.0002845310009433888
+        },
+        {
+          "rmse_pkr": 29504195.948691875,
+          "fit_seconds": 0.03194075799910934,
+          "prediction_seconds": 0.00025573099992470816
+        },
+        {
+          "rmse_pkr": 27714542.799242172,
+          "fit_seconds": 0.03086449300099048,
+          "prediction_seconds": 0.0002506000000721542
+        },
+        {
+          "rmse_pkr": 27323576.037746757,
+          "fit_seconds": 0.030774957998801256,
+          "prediction_seconds": 0.00027839900030812714
+        }
+      ]
+    },
+    "knn_historical_configuration": {
+      "config": {
+        "algorithm": "ReusableSearchKNN",
+        "target_transform": "identity",
+        "parameters": {
+          "n_neighbors": 15,
+          "search_neighbors": 31,
+          "weights": "distance"
+        }
+      },
+      "positive_price_design": false,
+      "public_release_audit": {
+        "eligible": false,
+        "retained_training_rows": 56626,
+        "reason": "KNN retains transformed training vectors and individual asking prices."
+      },
+      "mean_fold_rmse_pkr": 19953252.962778337,
+      "out_of_fold": {
+        "rows": 70783,
+        "nonfinite_predictions": 0,
+        "nonpositive_predictions": 0,
+        "mae_pkr": 6559933.781141521,
+        "mse_pkr_squared": 398469394455972.0,
+        "rmse_pkr": 19961698.185674787,
+        "r2": 0.7567117352255226,
+        "mean_error_pkr": -157335.20542682253,
+        "high_value_bands": {
+          "5_crore_and_above": {
+            "rows": 7858,
+            "mae_pkr": 27799345.28717243,
+            "mse_pkr_squared": 2876529470548751.5,
+            "rmse_pkr": 53633286.96386929,
+            "r2": 0.5548944272513663,
+            "mean_error_pkr": -10204399.578165907,
+            "squared_error_share": 0.801413985481774,
+            "underestimated_fraction": 0.6236955968439807
+          },
+          "10_crore_and_above": {
+            "rows": 2926,
+            "mae_pkr": 46139979.39759241,
+            "mse_pkr_squared": 6561764182367047.0,
+            "rmse_pkr": 81004717.0377568,
+            "r2": 0.3559422222085551,
+            "mean_error_pkr": -27313709.439428255,
+            "squared_error_share": 0.680723909912494,
+            "underestimated_fraction": 0.6760082023239918
+          }
+        },
+        "area_100000_sqft_and_above": {
+          "rows": 80,
+          "max_prediction_pkr": 432064545.1074926,
+          "squared_error_share": 0.0810265799456096
+        }
+      },
+      "folds": [
+        {
+          "rmse_pkr": 20211640.071331903,
+          "fit_seconds": 0.0015059600009408314,
+          "prediction_seconds": 6.142000480000206
+        },
+        {
+          "rmse_pkr": 19705668.75120358,
+          "fit_seconds": 0.0010930409989668988,
+          "prediction_seconds": 6.140382681000119
+        },
+        {
+          "rmse_pkr": 20297259.259287506,
+          "fit_seconds": 0.0010383979988546344,
+          "prediction_seconds": 6.199928734999048
+        },
+        {
+          "rmse_pkr": 20605052.848930225,
+          "fit_seconds": 0.0010521919994062046,
+          "prediction_seconds": 6.1827251439990505
+        },
+        {
+          "rmse_pkr": 18946643.88313848,
+          "fit_seconds": 0.0011468360007711453,
+          "prediction_seconds": 6.166866878000292
+        }
+      ]
+    },
+    "linear_log_target": {
+      "config": {
+        "algorithm": "LinearRegression",
+        "target_transform": "log/exp",
+        "parameters": {
+          "copy_X": true,
+          "fit_intercept": true,
+          "n_jobs": null,
+          "positive": false,
+          "tol": 1e-06
+        }
+      },
+      "positive_price_design": true,
+      "public_release_audit": {
+        "eligible": true,
+        "retained_training_rows": 0,
+        "category_labels_checked": 1385,
+        "flagged_category_labels": 0,
+        "reason": "Linear coefficients and preprocessing aggregates."
+      },
+      "mean_fold_rmse_pkr": 183448844.18414515,
+      "out_of_fold": {
+        "rows": 70783,
+        "nonfinite_predictions": 0,
+        "nonpositive_predictions": 0,
+        "mae_pkr": 8994059.31411813,
+        "mse_pkr_squared": 8.699166033486362e+16,
+        "rmse_pkr": 294943486.6798445,
+        "r2": -52.11336425628087,
+        "mean_error_pkr": -11651.073824117053,
+        "high_value_bands": {
+          "5_crore_and_above": {
+            "rows": 7858,
+            "mae_pkr": 32582247.605812278,
+            "mse_pkr_squared": 4960811770340294.0,
+            "rmse_pkr": 70433030.39299314,
+            "r2": 0.23237881379527559,
+            "mean_error_pkr": -18480468.927848626,
+            "squared_error_share": 0.0063307940848096825,
+            "underestimated_fraction": 0.7062865869177908
+          },
+          "10_crore_and_above": {
+            "rows": 2926,
+            "mae_pkr": 58957157.42153678,
+            "mse_pkr_squared": 1.1682992112536228e+16,
+            "rmse_pkr": 108087890.68409203,
+            "r2": -0.14672239489726935,
+            "mean_error_pkr": -40349649.824013196,
+            "squared_error_share": 0.0055516466945853835,
+            "underestimated_fraction": 0.7843472317156528
+          }
+        },
+        "area_100000_sqft_and_above": {
+          "rows": 80,
+          "max_prediction_pkr": 62870867846.990776,
+          "squared_error_share": 0.9947660301170571
+        }
+      },
+      "folds": [
+        {
+          "rmse_pkr": 617362025.8846918,
+          "fit_seconds": 0.03410485200038238,
+          "prediction_seconds": 0.000383720000172616
+        },
+        {
+          "rmse_pkr": 23270291.382672776,
+          "fit_seconds": 0.031310144000599394,
+          "prediction_seconds": 0.0003942789990105666
+        },
+        {
+          "rmse_pkr": 23392669.35651199,
+          "fit_seconds": 0.032165198999791755,
+          "prediction_seconds": 0.000381945999833988
+        },
+        {
+          "rmse_pkr": 228258895.73637012,
+          "fit_seconds": 0.031474376999540254,
+          "prediction_seconds": 0.00038745999881939497
+        },
+        {
+          "rmse_pkr": 24960338.560479052,
+          "fit_seconds": 0.032567734000622295,
+          "prediction_seconds": 0.00039407699841831345
+        }
+      ]
+    },
+    "ridge_log_alpha_1": {
+      "config": {
+        "algorithm": "Ridge",
+        "target_transform": "log/exp",
+        "parameters": {
+          "alpha": 1,
+          "copy_X": true,
+          "fit_intercept": true,
+          "max_iter": null,
+          "positive": false,
+          "random_state": null,
+          "solver": "lsqr",
+          "tol": 0.0001
+        }
+      },
+      "positive_price_design": true,
+      "public_release_audit": {
+        "eligible": true,
+        "retained_training_rows": 0,
+        "category_labels_checked": 1385,
+        "flagged_category_labels": 0,
+        "reason": "Linear coefficients and preprocessing aggregates."
+      },
+      "mean_fold_rmse_pkr": 184501885.75897294,
+      "out_of_fold": {
+        "rows": 70783,
+        "nonfinite_predictions": 0,
+        "nonpositive_predictions": 0,
+        "mae_pkr": 9007708.159241373,
+        "mse_pkr_squared": 8.790429872326264e+16,
+        "rmse_pkr": 296486591.1356914,
+        "r2": -52.67058198233312,
+        "mean_error_pkr": -8368.319045766133,
+        "high_value_bands": {
+          "5_crore_and_above": {
+            "rows": 7858,
+            "mae_pkr": 32596111.32952038,
+            "mse_pkr_squared": 4971174636154955.0,
+            "rmse_pkr": 70506557.39826584,
+            "r2": 0.23077529491219884,
+            "mean_error_pkr": -18540800.683158245,
+            "squared_error_share": 0.006278154014503406,
+            "underestimated_fraction": 0.707050139984729
+          },
+          "10_crore_and_above": {
+            "rows": 2926,
+            "mae_pkr": 59003268.69031579,
+            "mse_pkr_squared": 1.1706498197247812e+16,
+            "rmse_pkr": 108196572.02170414,
+            "r2": -0.1490295909901438,
+            "mean_error_pkr": -40436308.06630383,
+            "squared_error_share": 0.005505062390910841,
+            "underestimated_fraction": 0.784688995215311
+          }
+        },
+        "area_100000_sqft_and_above": {
+          "rows": 80,
+          "max_prediction_pkr": 63173604709.6293,
+          "squared_error_share": 0.9948128391179257
+        }
+      },
+      "folds": [
+        {
+          "rmse_pkr": 620148459.9876869,
+          "fit_seconds": 0.024395799000558327,
+          "prediction_seconds": 0.0004001750003226334
+        },
+        {
+          "rmse_pkr": 23256615.462195367,
+          "fit_seconds": 0.02216199499889626,
+          "prediction_seconds": 0.0003819510002358584
+        },
+        {
+          "rmse_pkr": 23409616.806045845,
+          "fit_seconds": 0.01961614600077155,
+          "prediction_seconds": 0.0003829630004474893
+        },
+        {
+          "rmse_pkr": 230682153.93969697,
+          "fit_seconds": 0.02258568099932745,
+          "prediction_seconds": 0.0003926230001525255
+        },
+        {
+          "rmse_pkr": 25012582.599239726,
+          "fit_seconds": 0.02266630099984468,
+          "prediction_seconds": 0.00040457999966747593
+        }
+      ]
+    },
+    "ridge_log_alpha_10": {
+      "config": {
+        "algorithm": "Ridge",
+        "target_transform": "log/exp",
+        "parameters": {
+          "alpha": 10,
+          "copy_X": true,
+          "fit_intercept": true,
+          "max_iter": null,
+          "positive": false,
+          "random_state": null,
+          "solver": "lsqr",
+          "tol": 0.0001
+        }
+      },
+      "positive_price_design": true,
+      "public_release_audit": {
+        "eligible": true,
+        "retained_training_rows": 0,
+        "category_labels_checked": 1385,
+        "flagged_category_labels": 0,
+        "reason": "Linear coefficients and preprocessing aggregates."
+      },
+      "mean_fold_rmse_pkr": 189887513.80307314,
+      "out_of_fold": {
+        "rows": 70783,
+        "nonfinite_predictions": 0,
+        "nonpositive_predictions": 0,
+        "mae_pkr": 9081344.020680869,
+        "mse_pkr_squared": 9.35488696809612e+16,
+        "rmse_pkr": 305857597.06268734,
+        "r2": -56.11691410420108,
+        "mean_error_pkr": -24713.517315132875,
+        "high_value_bands": {
+          "5_crore_and_above": {
+            "rows": 7858,
+            "mae_pkr": 32616308.896263793,
+            "mse_pkr_squared": 4999792183609281.0,
+            "rmse_pkr": 70709208.6195941,
+            "r2": 0.22634710115276246,
+            "mean_error_pkr": -19217503.308498334,
+            "squared_error_share": 0.005933302187998029,
+            "underestimated_fraction": 0.7160855179434971
+          },
+          "10_crore_and_above": {
+            "rows": 2926,
+            "mae_pkr": 59180311.60146563,
+            "mse_pkr_squared": 1.1768771797177144e+16,
+            "rmse_pkr": 108483970.23144546,
+            "r2": -0.15514194054597463,
+            "mean_error_pkr": -41722317.051844425,
+            "squared_error_share": 0.005200414417665868,
+            "underestimated_fraction": 0.7942583732057417
+          }
+        },
+        "area_100000_sqft_and_above": {
+          "rows": 80,
+          "max_prediction_pkr": 65171143741.96744,
+          "squared_error_share": 0.9951096401765882
+        }
+      },
+      "folds": [
+        {
+          "rmse_pkr": 639894535.5359788,
+          "fit_seconds": 0.01972483099962119,
+          "prediction_seconds": 0.00041894399873854127
+        },
+        {
+          "rmse_pkr": 23012789.274991162,
+          "fit_seconds": 0.019203649999326444,
+          "prediction_seconds": 0.00039592900066054426
+        },
+        {
+          "rmse_pkr": 23492747.219775725,
+          "fit_seconds": 0.018207199998869328,
+          "prediction_seconds": 0.00037902699841652066
+        },
+        {
+          "rmse_pkr": 237806789.75186837,
+          "fit_seconds": 0.018788637000398012,
+          "prediction_seconds": 0.00035756400029640645
+        },
+        {
+          "rmse_pkr": 25230707.23275176,
+          "fit_seconds": 0.019563181000194163,
+          "prediction_seconds": 0.00038462900010927115
+        }
+      ]
+    },
+    "ridge_log_alpha_100": {
+      "config": {
+        "algorithm": "Ridge",
+        "target_transform": "log/exp",
+        "parameters": {
+          "alpha": 100,
+          "copy_X": true,
+          "fit_intercept": true,
+          "max_iter": null,
+          "positive": false,
+          "random_state": null,
+          "solver": "lsqr",
+          "tol": 0.0001
+        }
+      },
+      "positive_price_design": true,
+      "public_release_audit": {
+        "eligible": true,
+        "retained_training_rows": 0,
+        "category_labels_checked": 1385,
+        "flagged_category_labels": 0,
+        "reason": "Linear coefficients and preprocessing aggregates."
+      },
+      "mean_fold_rmse_pkr": 215692060.44779715,
+      "out_of_fold": {
+        "rows": 70783,
+        "nonfinite_predictions": 0,
+        "nonpositive_predictions": 0,
+        "mae_pkr": 9685272.647006538,
+        "mse_pkr_squared": 1.2144890480574789e+17,
+        "rmse_pkr": 348495200.54908633,
+        "r2": -73.15147491889954,
+        "mean_error_pkr": -97805.6552760914,
+        "high_value_bands": {
+          "5_crore_and_above": {
+            "rows": 7858,
+            "mae_pkr": 34192510.0537862,
+            "mse_pkr_squared": 5381596335858242.0,
+            "rmse_pkr": 73359364.33651972,
+            "r2": 0.16726786779028957,
+            "mean_error_pkr": -22528733.307129424,
+            "squared_error_share": 0.0049192690399801325,
+            "underestimated_fraction": 0.7697887503181471
+          },
+          "10_crore_and_above": {
+            "rows": 2926,
+            "mae_pkr": 62295821.85125041,
+            "mse_pkr_squared": 1.2623382632533252e+16,
+            "rmse_pkr": 112353827.84993687,
+            "r2": -0.23902468003470023,
+            "mean_error_pkr": -47517460.737587556,
+            "squared_error_share": 0.004296625484654858,
+            "underestimated_fraction": 0.8311688311688312
+          }
+        },
+        "area_100000_sqft_and_above": {
+          "rows": 80,
+          "max_prediction_pkr": 73969905442.08463,
+          "squared_error_share": 0.9959639295698217
+        }
+      },
+      "folds": [
+        {
+          "rmse_pkr": 727061540.2096404,
+          "fit_seconds": 0.014332589000332518,
+          "prediction_seconds": 0.0003714869999384973
+        },
+        {
+          "rmse_pkr": 22983569.731604155,
+          "fit_seconds": 0.014704746999996132,
+          "prediction_seconds": 0.00038796800072304904
+        },
+        {
+          "rmse_pkr": 24649916.078341167,
+          "fit_seconds": 0.015024699998321012,
+          "prediction_seconds": 0.0004158669999014819
+        },
+        {
+          "rmse_pkr": 277066146.9825949,
+          "fit_seconds": 0.01396613500037347,
+          "prediction_seconds": 0.0003683360009745229
+        },
+        {
+          "rmse_pkr": 26699129.236805297,
+          "fit_seconds": 0.015019099000710412,
+          "prediction_seconds": 0.0003762500000448199
+        }
+      ]
+    },
+    "histogram_boosting_log_target": {
+      "config": {
+        "algorithm": "HistGradientBoostingRegressor",
+        "target_transform": "log/exp",
+        "parameters": {
+          "categorical_features": "from_dtype",
+          "early_stopping": false,
+          "interaction_cst": null,
+          "l2_regularization": 0.1,
+          "learning_rate": 0.08,
+          "loss": "squared_error",
+          "max_bins": 255,
+          "max_depth": null,
+          "max_features": 1.0,
+          "max_iter": 180,
+          "max_leaf_nodes": 31,
+          "min_samples_leaf": 40,
+          "monotonic_cst": null,
+          "n_iter_no_change": 10,
+          "quantile": null,
+          "random_state": 42,
+          "scoring": "loss",
+          "tol": 1e-07,
+          "validation_fraction": 0.1,
+          "verbose": 0,
+          "warm_start": false
+        }
+      },
+      "positive_price_design": true,
+      "public_release_audit": {
+        "eligible": true,
+        "retained_training_rows": 0,
+        "category_labels_checked": 1385,
+        "flagged_category_labels": 0,
+        "trees": 180,
+        "smallest_leaf_rows": 40,
+        "max_feature_bin_thresholds": 78,
+        "reason": "Histogram thresholds, trees with aggregated leaf values, and preprocessing aggregates."
+      },
+      "mean_fold_rmse_pkr": 20589561.164807998,
+      "out_of_fold": {
+        "rows": 70783,
+        "nonfinite_predictions": 0,
+        "nonpositive_predictions": 0,
+        "mae_pkr": 6154014.75355909,
+        "mse_pkr_squared": 425207548173911.4,
+        "rmse_pkr": 20620561.296286564,
+        "r2": 0.7403865691981741,
+        "mean_error_pkr": -1869663.617774459,
+        "high_value_bands": {
+          "5_crore_and_above": {
+            "rows": 7858,
+            "mae_pkr": 29092686.926902577,
+            "mse_pkr_squared": 3545272137548167.0,
+            "rmse_pkr": 59542187.880091935,
+            "r2": 0.4514151857334828,
+            "mean_error_pkr": -17107969.965314236,
+            "squared_error_share": 0.9256177435572724,
+            "underestimated_fraction": 0.7008144566047341
+          },
+          "10_crore_and_above": {
+            "rows": 2926,
+            "mae_pkr": 51507851.67563565,
+            "mse_pkr_squared": 8760005608718472.0,
+            "rmse_pkr": 93594901.61712053,
+            "r2": 0.14017791725081863,
+            "mean_error_pkr": -38553961.99911014,
+            "squared_error_share": 0.8516257319226334,
+            "underestimated_fraction": 0.7494873547505126
+          }
+        },
+        "area_100000_sqft_and_above": {
+          "rows": 80,
+          "max_prediction_pkr": 194989820.91810715,
+          "squared_error_share": 0.07770034644127082
+        }
+      },
+      "folds": [
+        {
+          "rmse_pkr": 19681482.238659725,
+          "fit_seconds": 3.6916703329989105,
+          "prediction_seconds": 0.27915573400059657
+        },
+        {
+          "rmse_pkr": 19516849.870597214,
+          "fit_seconds": 3.6181466479993105,
+          "prediction_seconds": 0.2777608569995209
+        },
+        {
+          "rmse_pkr": 22685012.12675218,
+          "fit_seconds": 3.728036170999985,
+          "prediction_seconds": 0.28270372999941173
+        },
+        {
+          "rmse_pkr": 20447736.965211935,
+          "fit_seconds": 3.6986955199990916,
+          "prediction_seconds": 0.2728211650010053
+        },
+        {
+          "rmse_pkr": 20616724.62281893,
+          "fit_seconds": 3.5574790310001845,
+          "prediction_seconds": 0.276357710999946
+        }
+      ]
+    },
+    "histogram_boosting_gamma": {
+      "config": {
+        "algorithm": "HistGradientBoostingRegressor",
+        "target_transform": "identity",
+        "parameters": {
+          "categorical_features": "from_dtype",
+          "early_stopping": false,
+          "interaction_cst": null,
+          "l2_regularization": 0.1,
+          "learning_rate": 0.08,
+          "loss": "gamma",
+          "max_bins": 255,
+          "max_depth": null,
+          "max_features": 1.0,
+          "max_iter": 180,
+          "max_leaf_nodes": 31,
+          "min_samples_leaf": 40,
+          "monotonic_cst": null,
+          "n_iter_no_change": 10,
+          "quantile": null,
+          "random_state": 42,
+          "scoring": "loss",
+          "tol": 1e-07,
+          "validation_fraction": 0.1,
+          "verbose": 0,
+          "warm_start": false
+        }
+      },
+      "positive_price_design": true,
+      "public_release_audit": {
+        "eligible": true,
+        "retained_training_rows": 0,
+        "category_labels_checked": 1385,
+        "flagged_category_labels": 0,
+        "trees": 180,
+        "smallest_leaf_rows": 40,
+        "max_feature_bin_thresholds": 78,
+        "reason": "Histogram thresholds, trees with aggregated leaf values, and preprocessing aggregates."
+      },
+      "mean_fold_rmse_pkr": 19664303.022452425,
+      "out_of_fold": {
+        "rows": 70783,
+        "nonfinite_predictions": 0,
+        "nonpositive_predictions": 0,
+        "mae_pkr": 6183713.689401031,
+        "mse_pkr_squared": 388069476917101.4,
+        "rmse_pkr": 19699479.10268445,
+        "r2": 0.7630614773312718,
+        "mean_error_pkr": -295300.9883928927,
+        "high_value_bands": {
+          "5_crore_and_above": {
+            "rows": 7858,
+            "mae_pkr": 27356011.79026243,
+            "mse_pkr_squared": 3089334813748059.5,
+            "rmse_pkr": 55581784.90969914,
+            "r2": 0.5219655644886191,
+            "mean_error_pkr": -10476212.97493748,
+            "squared_error_share": 0.8837685698219054,
+            "underestimated_fraction": 0.6231865614660219
+          },
+          "10_crore_and_above": {
+            "rows": 2926,
+            "mae_pkr": 46539424.257526554,
+            "mse_pkr_squared": 7414496372946842.0,
+            "rmse_pkr": 86107469.90213358,
+            "r2": 0.27224387760910984,
+            "mean_error_pkr": -28061830.4536899,
+            "squared_error_share": 0.7898007252520602,
+            "underestimated_fraction": 0.6698564593301436
+          }
+        },
+        "area_100000_sqft_and_above": {
+          "rows": 80,
+          "max_prediction_pkr": 231447397.66547176,
+          "squared_error_share": 0.07718771944319912
+        }
+      },
+      "folds": [
+        {
+          "rmse_pkr": 19166439.851055484,
+          "fit_seconds": 3.7231286959995487,
+          "prediction_seconds": 0.28395824800099945
+        },
+        {
+          "rmse_pkr": 18047954.608256828,
+          "fit_seconds": 3.609111303998361,
+          "prediction_seconds": 0.2818395110007259
+        },
+        {
+          "rmse_pkr": 21596178.362463426,
+          "fit_seconds": 3.7336609459998726,
+          "prediction_seconds": 0.27398521700160927
+        },
+        {
+          "rmse_pkr": 19358963.52817728,
+          "fit_seconds": 3.796485692000715,
+          "prediction_seconds": 0.2839471560000675
+        },
+        {
+          "rmse_pkr": 20151978.76230912,
+          "fit_seconds": 3.6025102799994784,
+          "prediction_seconds": 0.2766914740004722
+        }
+      ]
+    }
+  },
+  "internal_assessment": {
+    "linear_pkr_baseline": {
+      "rows": 18749,
+      "nonfinite_predictions": 0,
+      "nonpositive_predictions": 2839,
+      "mae_pkr": 12413078.872036174,
+      "mse_pkr_squared": 786582801055610.5,
+      "rmse_pkr": 28046083.524364155,
+      "r2": 0.5305961347098116,
+      "mean_error_pkr": -196620.81848204878,
+      "high_value_bands": {
+        "5_crore_and_above": {
+          "rows": 2241,
+          "mae_pkr": 32093844.791172817,
+          "mse_pkr_squared": 5126056698978756.0,
+          "rmse_pkr": 71596485.2417963,
+          "r2": 0.2227464368688743,
+          "mean_error_pkr": -24316236.85103342,
+          "squared_error_share": 0.7789376695222631,
+          "underestimated_fraction": 0.7001338688085676
+        },
+        "10_crore_and_above": {
+          "rows": 682,
+          "mae_pkr": 78342582.61624306,
+          "mse_pkr_squared": 1.6142354986106042e+16,
+          "rmse_pkr": 127052567.80603075,
+          "r2": -0.311588309299329,
+          "mean_error_pkr": -74044353.7999449,
+          "squared_error_share": 0.7464981109561821,
+          "underestimated_fraction": 0.9222873900293255
+        }
+      },
+      "area_100000_sqft_and_above": {
+        "rows": 22,
+        "max_prediction_pkr": 278201519.24718916,
+        "squared_error_share": 0.030306300112755626
+      },
+      "fit_seconds_including_features": 0.19389977599894337,
+      "prediction_seconds_including_features": 0.04197335400021984
+    },
+    "knn_historical_configuration": {
+      "rows": 18749,
+      "nonfinite_predictions": 0,
+      "nonpositive_predictions": 0,
+      "mae_pkr": 6443292.089990548,
+      "mse_pkr_squared": 492213993790285.1,
+      "rmse_pkr": 22185896.28097736,
+      "r2": 0.7062646794145377,
+      "mean_error_pkr": -456456.3979635718,
+      "high_value_bands": {
+        "5_crore_and_above": {
+          "rows": 2241,
+          "mae_pkr": 26852630.556007843,
+          "mse_pkr_squared": 3575272261709372.5,
+          "rmse_pkr": 59793580.438951574,
+          "r2": 0.45788873050680146,
+          "mean_error_pkr": -12314651.824017717,
+          "squared_error_share": 0.8681982583628581,
+          "underestimated_fraction": 0.6880856760374833
+        },
+        "10_crore_and_above": {
+          "rows": 682,
+          "mae_pkr": 52965249.92628843,
+          "mse_pkr_squared": 1.0538956573950636e+16,
+          "rmse_pkr": 102659420.28840138,
+          "r2": 0.14369543684893427,
+          "mean_error_pkr": -31997308.285870817,
+          "squared_error_share": 0.7788430053099268,
+          "underestimated_fraction": 0.6774193548387096
+        }
+      },
+      "area_100000_sqft_and_above": {
+        "rows": 22,
+        "max_prediction_pkr": 300557121.20493716,
+        "squared_error_share": 0.041751673738116266
+      },
+      "fit_seconds_including_features": 0.1570290229992679,
+      "prediction_seconds_including_features": 10.256100193000748
+    },
+    "histogram_boosting_gamma": {
+      "rows": 18749,
+      "nonfinite_predictions": 0,
+      "nonpositive_predictions": 0,
+      "mae_pkr": 6095423.467603142,
+      "mse_pkr_squared": 428710778284768.25,
+      "rmse_pkr": 20705332.122059,
+      "r2": 0.7441610773228592,
+      "mean_error_pkr": -554762.7751557337,
+      "high_value_bands": {
+        "5_crore_and_above": {
+          "rows": 2241,
+          "mae_pkr": 25866727.557213895,
+          "mse_pkr_squared": 3138109027777260.0,
+          "rmse_pkr": 56018827.44022103,
+          "r2": 0.524174903523841,
+          "mean_error_pkr": -12841545.347346481,
+          "squared_error_share": 0.874918044117588,
+          "underestimated_fraction": 0.7090584560464078
+        },
+        "10_crore_and_above": {
+          "rows": 682,
+          "mae_pkr": 51115730.447275795,
+          "mse_pkr_squared": 9300810510293638.0,
+          "rmse_pkr": 96440709.81848712,
+          "r2": 0.24429648940261972,
+          "mean_error_pkr": -32215707.44973907,
+          "squared_error_share": 0.7891556308023039,
+          "underestimated_fraction": 0.6818181818181818
+        }
+      },
+      "area_100000_sqft_and_above": {
+        "rows": 22,
+        "max_prediction_pkr": 164823790.35875452,
+        "squared_error_share": 0.03286308069460227
+      },
+      "fit_seconds_including_features": 4.651638471001206,
+      "prediction_seconds_including_features": 0.4552481020000414
+    }
+  },
+  "production_model": {
+    "model": "histogram_boosting_gamma",
+    "configuration": {
+      "algorithm": "HistGradientBoostingRegressor",
+      "target_transform": "identity",
+      "parameters": {
+        "categorical_features": "from_dtype",
+        "early_stopping": false,
+        "interaction_cst": null,
+        "l2_regularization": 0.1,
+        "learning_rate": 0.08,
+        "loss": "gamma",
+        "max_bins": 255,
+        "max_depth": null,
+        "max_features": 1.0,
+        "max_iter": 180,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 40,
+        "monotonic_cst": null,
+        "n_iter_no_change": 10,
+        "quantile": null,
+        "random_state": 42,
+        "scoring": "loss",
+        "tol": 1e-07,
+        "validation_fraction": 0.1,
+        "verbose": 0,
+        "warm_start": false
+      }
+    },
+    "required_input_features": [
+      "city",
+      "location",
+      "property_type",
+      "area_sqft",
+      "bedrooms",
+      "baths"
+    ],
+    "prediction_target": "Historical residential sale listing asking price",
+    "prediction_units": "PKR",
+    "artifact": {
+      "filename": "production_model.joblib",
+      "sha256": "3733c095ba584c14bd8f300098bcc1bbd6e17f9604734b58d6bda321dbdd8ec7",
+      "bytes": 282816,
+      "fit_seconds": 5.744445874999656,
+      "mean_single_prediction_ms_including_validation": 12.857148343755398,
+      "round_trip_rows": 32
+    },
+    "public_release_audit": {
+      "eligible": true,
+      "retained_training_rows": 0,
+      "category_labels_checked": 1491,
+      "flagged_category_labels": 0,
+      "trees": 180,
+      "smallest_leaf_rows": 40,
+      "max_feature_bin_thresholds": 78,
+      "reason": "Histogram thresholds, trees with aggregated leaf values, and preprocessing aggregates."
+    },
+    "versions": {
+      "python": "3.13.18",
+      "numpy": "2.5.5",
+      "pandas": "2.3.3",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.10.0",
+      "joblib": "1.6.0",
+      "threadpoolctl": "3.8.0"
+    },
+    "training_rows": 89532,
+    "internal_assessment": {
+      "rows": 18749,
+      "nonfinite_predictions": 0,
+      "nonpositive_predictions": 0,
+      "mae_pkr": 6095423.467603142,
+      "mse_pkr_squared": 428710778284768.25,
+      "rmse_pkr": 20705332.122059,
+      "r2": 0.7441610773228592,
+      "mean_error_pkr": -554762.7751557337,
+      "high_value_bands": {
+        "5_crore_and_above": {
+          "rows": 2241,
+          "mae_pkr": 25866727.557213895,
+          "mse_pkr_squared": 3138109027777260.0,
+          "rmse_pkr": 56018827.44022103,
+          "r2": 0.524174903523841,
+          "mean_error_pkr": -12841545.347346481,
+          "squared_error_share": 0.874918044117588,
+          "underestimated_fraction": 0.7090584560464078
+        },
+        "10_crore_and_above": {
+          "rows": 682,
+          "mae_pkr": 51115730.447275795,
+          "mse_pkr_squared": 9300810510293638.0,
+          "rmse_pkr": 96440709.81848712,
+          "r2": 0.24429648940261972,
+          "mean_error_pkr": -32215707.44973907,
+          "squared_error_share": 0.7891556308023039,
+          "underestimated_fraction": 0.6818181818181818
+        }
+      },
+      "area_100000_sqft_and_above": {
+        "rows": 22,
+        "max_prediction_pkr": 164823790.35875452,
+        "squared_error_share": 0.03286308069460227
+      },
+      "fit_seconds_including_features": 4.651638471001206,
+      "prediction_seconds_including_features": 0.4552481020000414
+    },
+    "limitations": [
+      "Asking prices from five cities in 2018\u20132019 are historical listings.",
+      "Internal assessment uses rows from the original training partition and the same market snapshot.",
+      "Grouping limits probable repost overlap but cannot establish unique underlying properties.",
+      "Rare neighborhoods share a bucket. Cities and property types absent from training are rejected.",
+      "Expensive homes can be underestimated. Independent later-period validation is still required."
+    ]
+  },
+  "elapsed_seconds": 94.33439631300098
+}
