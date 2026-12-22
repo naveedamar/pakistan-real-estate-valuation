@@ -63,11 +63,13 @@ pakistan-real-estate-valuation/
 ├── src/
 │   ├── data_loader.py
 │   ├── eda.py
+│   ├── feature_engineering.py
 │   └── preprocessing.py
 ├── models/
 ├── reports/
 │   └── figures/
 ├── tests/
+│   ├── test_feature_engineering.py
 │   └── test_preprocessing.py
 ├── .streamlit/
 ├── app.py
@@ -148,3 +150,40 @@ To open the notebooks, install JupyterLab with
 `python -m pip install jupyterlab` and start it with `python -m jupyterlab`.
 In the inspection and preprocessing notebooks, set `use_kagglehub = True` in
 the setup cell to use KaggleHub's cache. Run the tests with `python -m pytest`.
+
+### Phase 5 — Feature Engineering
+
+`src.feature_engineering` uses city, neighborhood, property type, area in
+square feet, bedrooms, and bathrooms to predict asking price in PKR. City
+already determines province in this snapshot. The input list excludes identifiers,
+listing metadata, duplicate area representations, coordinates, and target-derived
+columns such as price per square foot.
+
+```python
+import pandas as pd
+
+from src.feature_engineering import (
+    build_feature_pipeline,
+    select_features_target,
+    split_listings,
+    validation_groups,
+)
+
+listings = pd.read_csv("data/processed/cleaned_properties.csv")
+train, test = split_listings(listings)
+X_train, y_train = select_features_target(train)
+groups = validation_groups(train)
+features = build_feature_pipeline()
+```
+
+The seed-42 split targets an 80/20 row ratio while keeping matching listing
+attributes together, even if listing IDs, location IDs, dates, or prices differ.
+The pipeline median-imputes numeric values, preserves plot room zeros before
+scaling, applies `log1p` to area, and uses `StandardScaler`. Sparse one-hot
+encoding caps city-scoped neighborhood columns at 128 and pools infrequent
+neighborhoods. IQR filtering stays in the exploratory workflow.
+
+For later model development, place the unfitted feature pipeline before the
+regressor in a scikit-learn `Pipeline`. Use `groups` with five-fold
+`GroupKFold` on training rows so every fold learns its own transformations.
+Reserve `test` for final evaluation.

@@ -170,9 +170,12 @@ def clean_raw_dataset(
     return out.reset_index(drop=True), audit
 
 
-def listing_groups(df: pd.DataFrame) -> pd.Series:
+def listing_groups(df: pd.DataFrame, *, include_location_id: bool = True) -> pd.Series:
     """Keep possible reposts together during splitting and cross-validation."""
-    attributes = df[list(LISTING_ATTRIBUTES)].assign(area_sqft=df["area_sqft"].round(6))
+    columns = list(LISTING_ATTRIBUTES)
+    if not include_location_id:
+        columns.remove("location_id")
+    attributes = df[columns].assign(area_sqft=df["area_sqft"].round(6))
     return pd.util.hash_pandas_object(attributes, index=False)
 
 
