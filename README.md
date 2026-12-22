@@ -112,28 +112,3 @@ Run the Streamlit application once implemented:
 ```bash
 streamlit run app.py
 ```
-
-## Development Roadmap
-
-- [x] Repository initialization
-- [x] Project structure
-- [ ] Environment setup
-- [ ] Dataset collection
-- [ ] Data preprocessing
-- [ ] Exploratory data analysis
-- [ ] Feature engineering
-- [ ] Model training and evaluation
-- [ ] Dashboard development
-- [ ] Testing
-- [ ] Deployment
-- [ ] Final documentation
-
-## Project Status
-
-Under active development.
-
-## Disclaimer
-
-This project is developed for academic and research purposes.
-Predictions are estimates based on historical property listing
-data and should not be considered official property valuations.
