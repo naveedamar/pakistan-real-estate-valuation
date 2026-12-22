@@ -33,6 +33,9 @@ Thumbs.db
 *.parquet
 *.zip
 
+# Generated model pipelines
+/models/**/*.joblib
+
 # Credentials and local settings
 .env
 .env.*

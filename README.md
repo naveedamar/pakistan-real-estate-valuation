@@ -64,13 +64,17 @@ pakistan-real-estate-valuation/
 │   ├── data_loader.py
 │   ├── eda.py
 │   ├── feature_engineering.py
-│   └── preprocessing.py
+│   ├── knn.py
+│   ├── preprocessing.py
+│   └── train_models.py
 ├── models/
 ├── reports/
-│   └── figures/
+│   ├── figures/
+│   └── metrics/
 ├── tests/
 │   ├── test_feature_engineering.py
-│   └── test_preprocessing.py
+│   ├── test_preprocessing.py
+│   └── test_train_models.py
 ├── .streamlit/
 ├── app.py
 ├── requirements.txt
@@ -183,7 +187,25 @@ scaling, applies `log1p` to area, and uses `StandardScaler`. Sparse one-hot
 encoding caps city-scoped neighborhood columns at 128 and pools infrequent
 neighborhoods. IQR filtering stays in the exploratory workflow.
 
-For later model development, place the unfitted feature pipeline before the
-regressor in a scikit-learn `Pipeline`. Use `groups` with five-fold
-`GroupKFold` on training rows so every fold learns its own transformations.
-Reserve `test` for final evaluation.
+### Phase 6 — Model Training
+
+After generating the cleaned CSV and installing the requirements, run:
+
+```bash
+python -m src.train_models
+```
+
+Training uses the Phase 5 split and the same five group-disjoint folds for both
+regressors. Each fold fits a fresh feature pipeline. The KNN search compares
+`K = 3, 5, 7, 9, 11, 15, 21, 31` with uniform and distance weights. It reuses
+one sparse 31-neighbor search per fold, with the same neighbor-prefix rule in
+the saved model for ties. The search runs sequentially on all training rows.
+Mean fold RMSE selects the KNN configuration. The Phase 5 test partition is
+reserved for Phase 7.
+
+Both regressors are refit on the full training partition and saved with their
+preprocessing in `models/linear_regression.joblib` and
+`models/knn_regressor.joblib`. The files are ignored by Git because KNN stores
+training vectors and asking prices. [The training report](reports/metrics/training_cv.json)
+records fold scores, configurations, timings, dependency versions, and artifact
+sizes. Use the recorded dependency versions when reloading the pipelines.
