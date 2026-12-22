@@ -1,88 +1,65 @@
 from __future__ import annotations
 
-import re
+import argparse
 from dataclasses import dataclass, field
+from math import isfinite
 from pathlib import Path
-from typing import Any, Literal, Sequence
+from tempfile import NamedTemporaryFile
+from typing import Literal, Sequence
 
+import numpy as np
 import pandas as pd
 
-PROCESSED_DATA_DIR = Path("data/processed")
+from src.data_loader import (
+    PROJECT_ROOT,
+    RAW_DATA_DIR,
+    REQUIRED_RAW_COLUMNS,
+    download_raw_dataset,
+    load_raw_dataset,
+    parse_area,
+    require_raw_columns,
+)
+
+PROCESSED_DATA_DIR = PROJECT_ROOT / "data" / "processed"
 DEFAULT_CLEANED_FILENAME = "cleaned_properties.csv"
 
-SQFT_PER_UNIT: dict[str, float] = {
-    "marla": 272.25,
-    "kanal": 5445.0,
-    "sq. yd.": 9.0,
-    "sq yd": 9.0,
+SQFT_PER_MARLA = 272.25
+SQFT_PER_UNIT = {
+    "marla": SQFT_PER_MARLA,
+    "kanal": 20 * SQFT_PER_MARLA,
     "sqyd": 9.0,
-    "sq. ft.": 1.0,
-    "sq ft": 1.0,
     "sqft": 1.0,
-    "sq. m.": 10.7639,
-    "sq m": 10.7639,
+    "sqm": 1 / 0.3048**2,
     "acre": 43560.0,
 }
 
-MARLA_PER_SQFT = 1.0 / 272.25
-
-SENSITIVE_DROP_COLUMNS: tuple[str, ...] = ("agency", "agent", "page_url")
-
-RESIDENTIAL_PROPERTY_TYPES: frozenset[str] = frozenset(
-    {
-        "house",
-        "flat",
-        "upper portion",
-        "lower portion",
-        "room",
-        "farm house",
-        "penthouse",
-        "residential plot",
-        "plot",
-    }
-)
-
-PLOT_PROPERTY_TYPES: frozenset[str] = frozenset(
-    {
-        "residential plot",
-        "plot",
-        "plot file",
-        "plot form",
-    }
-)
-
-EXCLUDED_PROPERTY_TYPES: frozenset[str] = frozenset(
-    {
-        "commercial plot",
-        "office",
-        "shop",
-        "warehouse",
-        "factory",
-        "building",
-        "agricultural land",
-        "industrial land",
-    }
-)
-
-PAKISTAN_LAT_BOUNDS: tuple[float, float] = (23.5, 37.5)
-PAKISTAN_LON_BOUNDS: tuple[float, float] = (60.5, 77.5)
-MAX_PLAUSIBLE_BATHS = 20
-
-AREA_REGEX = re.compile(r"^\s*([+-]?\d+(?:,\d{3})*(?:\.\d+)?)\s*(.*?)\s*$")
-MULTISPACE_REGEX = re.compile(r"\s+")
-
-DEFAULT_NUMERIC_IMPUTE_COLS: tuple[str, ...] = (
-    "bedrooms",
-    "baths",
-    "latitude",
-    "longitude",
-)
-DEFAULT_CATEGORICAL_IMPUTE_COLS: tuple[str, ...] = (
+PLOT_PROPERTY_TYPES = {"residential plot"}
+RESIDENTIAL_PROPERTY_TYPES = PLOT_PROPERTY_TYPES | {
+    "house",
+    "flat",
+    "upper portion",
+    "lower portion",
+    "room",
+    "farm house",
+    "penthouse",
+}
+ROOM_COLUMNS = ("bedrooms", "baths")
+COORDINATE_BOUNDS = {"latitude": (23.5, 37.5), "longitude": (60.5, 77.5)}
+CATEGORICAL_COLUMNS = ("city", "province_name", "location", "property_type")
+NUMERIC_COLUMNS = (*ROOM_COLUMNS, *COORDINATE_BOUNDS)
+LISTING_ATTRIBUTES = (
+    "location_id",
+    "property_type",
+    "location",
     "city",
     "province_name",
-    "location",
-    "property_type",
+    "latitude",
+    "longitude",
+    "baths",
+    "bedrooms",
+    "area_sqft",
 )
+OutlierMode = Literal["filter", "clip", "flag", "none"]
 
 
 @dataclass(frozen=True)
@@ -94,379 +71,217 @@ class IQRBounds:
     upper: float
     multiplier: float
 
-    def to_dict(self) -> dict[str, float]:
-        return {
-            "q1": round(self.q1, 4),
-            "q3": round(self.q3, 4),
-            "iqr": round(self.iqr, 4),
-            "lower": round(self.lower, 4),
-            "upper": round(self.upper, 4),
-            "multiplier": self.multiplier,
-        }
-
 
 @dataclass(frozen=True)
 class PreprocessingParams:
     numeric_medians: dict[str, float] = field(default_factory=dict)
     categorical_modes: dict[str, str] = field(default_factory=dict)
     iqr_bounds: dict[str, IQRBounds] = field(default_factory=dict)
-    iqr_multiplier: float = 1.5
     city_coord_medians: dict[str, dict[str, float]] = field(default_factory=dict)
 
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "numeric_medians": self.numeric_medians,
-            "categorical_modes": self.categorical_modes,
-            "iqr_multiplier": self.iqr_multiplier,
-            "iqr_bounds": {col: b.to_dict() for col, b in self.iqr_bounds.items()},
-        }
+
+def _finite_numeric(series: pd.Series) -> pd.Series:
+    numeric = pd.to_numeric(series, errors="coerce")
+    return numeric.where(np.isfinite(numeric))
 
 
-def _normalize_whitespace(series: pd.Series) -> pd.Series:
-    cleaned = series.astype("string").str.strip()
-    return cleaned.str.replace(MULTISPACE_REGEX, " ", regex=True)
-
-
-def parse_single_area_to_sqft(value: Any) -> tuple[float | None, str | None]:
-    if pd.isna(value):
-        return None, None
-    match = AREA_REGEX.match(str(value))
-    if not match:
-        return None, None
-    num_text = match.group(1).replace(",", "")
-    unit_key = MULTISPACE_REGEX.sub(" ", match.group(2).strip().lower())
-    factor = SQFT_PER_UNIT.get(unit_key)
-    if factor is None:
-        return None, None
-    try:
-        numeric = float(num_text)
-    except ValueError:
-        return None, None
-    return numeric * factor, unit_key
-
-
-def drop_sensitive_columns(
-    df: pd.DataFrame,
-    columns: Sequence[str] = SENSITIVE_DROP_COLUMNS,
-) -> pd.DataFrame:
-    to_drop = [col for col in columns if col in df.columns]
-    return df.drop(columns=to_drop).copy()
-
-
-def remove_exact_duplicates(df: pd.DataFrame) -> pd.DataFrame:
-    return df.drop_duplicates(keep="first").reset_index(drop=True)
-
-
-def remove_reposted_duplicates(
-    df: pd.DataFrame,
-    ignore_columns: Sequence[str] = ("property_id", "page_url"),
-) -> pd.DataFrame:
-    ignore = set(ignore_columns)
-    subset = [col for col in df.columns if col not in ignore]
-    return df.drop_duplicates(subset=subset, keep="first").reset_index(drop=True)
-
-
-def standardize_text_columns(df: pd.DataFrame) -> pd.DataFrame:
-    out = df.copy()
-    for col in ("city", "province_name", "location", "property_type", "purpose"):
-        if col in out.columns:
-            out[col] = _normalize_whitespace(out[col])
-    if "city" in out.columns:
-        out["city"] = out["city"].str.title()
-    if "province_name" in out.columns:
-        out["province_name"] = out["province_name"].str.title()
-    if "property_type" in out.columns:
-        out["property_type"] = out["property_type"].str.title()
-    if "purpose" in out.columns:
-        out["purpose"] = out["purpose"].str.title()
-    return out
-
-
-def convert_area_to_sqft(df: pd.DataFrame, area_col: str = "area") -> pd.DataFrame:
-    out = df.copy()
-    parsed = out[area_col].map(parse_single_area_to_sqft)
-    out["area_sqft"] = pd.to_numeric(parsed.map(lambda pair: pair[0]), errors="coerce")
-    out["area_marla"] = out["area_sqft"] * MARLA_PER_SQFT
-    out["area_unit"] = parsed.map(lambda pair: pair[1])
-    return out
-
-
-def filter_residential_for_sale(df: pd.DataFrame) -> pd.DataFrame:
-    out = df.copy()
-    mask = pd.Series(True, index=out.index)
-    if "purpose" in out.columns:
-        mask &= out["purpose"].str.lower() == "for sale"
-    if "property_type" in out.columns:
-        prop_lower = out["property_type"].str.lower()
-        mask &= prop_lower.isin(RESIDENTIAL_PROPERTY_TYPES)
-        mask &= ~prop_lower.isin(EXCLUDED_PROPERTY_TYPES)
-    return out.loc[mask].reset_index(drop=True)
-
-
-def filter_invalid_price_and_area(df: pd.DataFrame) -> pd.DataFrame:
-    out = df.copy()
-    out["price"] = pd.to_numeric(out["price"], errors="coerce")
-    out["area_sqft"] = pd.to_numeric(out["area_sqft"], errors="coerce")
-    mask = (
-        out["price"].notna()
-        & (out["price"] > 0)
-        & out["area_sqft"].notna()
-        & (out["area_sqft"] > 0)
-    )
-    return out.loc[mask].reset_index(drop=True)
-
-
-def handle_room_counts(
-    df: pd.DataFrame,
-    max_baths: int = MAX_PLAUSIBLE_BATHS,
-) -> pd.DataFrame:
-    out = df.copy()
-    is_plot = (
-        out["property_type"].str.lower().isin(PLOT_PROPERTY_TYPES)
-        if "property_type" in out.columns
-        else pd.Series(False, index=out.index)
-    )
-    for col in ("bedrooms", "baths"):
-        if col not in out.columns:
-            continue
-        numeric = pd.to_numeric(out[col], errors="coerce").astype("float64")
-        non_plot = ~is_plot
-        numeric.loc[non_plot & (numeric <= 0)] = float("nan")
-        if col == "baths":
-            numeric.loc[non_plot & (numeric > max_baths)] = float("nan")
-        numeric.loc[is_plot] = 0.0
-        out[col] = numeric
-    return out
-
-
-def clean_coordinates(
-    df: pd.DataFrame,
-    lat_bounds: tuple[float, float] = PAKISTAN_LAT_BOUNDS,
-    lon_bounds: tuple[float, float] = PAKISTAN_LON_BOUNDS,
-) -> pd.DataFrame:
-    out = df.copy()
-    if {"latitude", "longitude"}.issubset(out.columns):
-        lat = pd.to_numeric(out["latitude"], errors="coerce")
-        lon = pd.to_numeric(out["longitude"], errors="coerce")
-        invalid = ~lat.between(*lat_bounds) | ~lon.between(*lon_bounds)
-        out["latitude"] = lat.mask(invalid)
-        out["longitude"] = lon.mask(invalid)
-    return out
-
-
-def normalize_date_column(df: pd.DataFrame, column: str = "date_added") -> pd.DataFrame:
-    out = df.copy()
-    if column in out.columns:
-        parsed = pd.to_datetime(out[column], format="%m-%d-%Y", errors="coerce")
-        out[column] = parsed.dt.strftime("%Y-%m-%d")
-    return out
+def _is_plot(df: pd.DataFrame) -> pd.Series:
+    if "property_type" not in df:
+        return pd.Series(False, index=df.index)
+    return df["property_type"].str.casefold().isin(PLOT_PROPERTY_TYPES)
 
 
 def clean_raw_dataset(
     df: pd.DataFrame,
     drop_reposted: bool = True,
-) -> tuple[pd.DataFrame, list[dict[str, Any]]]:
-    audit: list[dict[str, Any]] = []
+) -> tuple[pd.DataFrame, list[dict[str, str | int]]]:
+    """Clean raw listings without fitting statistics across rows."""
+    require_raw_columns(df)
+    audit = []
 
-    def record(step: str, before: int, after: int, note: str = "") -> None:
+    def record(step: str, before: int, after: int) -> None:
         audit.append(
             {
                 "step": step,
                 "rows_before": before,
                 "rows_after": after,
                 "rows_removed": before - after,
-                "note": note,
             }
         )
 
-    out = drop_sensitive_columns(df)
-    record("drop_sensitive_columns", len(df), len(out), "Dropped agency, agent, page_url")
+    out = df.loc[:, list(REQUIRED_RAW_COLUMNS)].drop_duplicates(ignore_index=True)
+    record("remove_exact_duplicates", len(df), len(out))
+
+    for column in (*CATEGORICAL_COLUMNS, "purpose"):
+        text = out[column].astype("string").str.strip()
+        text = text.str.replace(r"\s+", " ", regex=True).str.casefold()
+        out[column] = text.mask(text.eq(""))
 
     before = len(out)
-    out = remove_exact_duplicates(out)
-    record("remove_exact_duplicates", before, len(out))
+    sale = out["purpose"].eq("for sale")
+    residential = out["property_type"].isin(RESIDENTIAL_PROPERTY_TYPES)
+    out = out.loc[sale & residential].copy()
+    record("filter_residential_for_sale", before, len(out))
+    for column in ("city", "province_name", "property_type", "purpose"):
+        out[column] = out[column].str.title()
 
     before = len(out)
-    out = standardize_text_columns(out)
-    record("standardize_text_columns", before, len(out), "Trimmed, collapsed spaces, normalized casing")
+    area, unit = parse_area(out["area"])
+    unit_key = unit.str.casefold().str.replace(r"[.\s]+", "", regex=True)
+    out["area_sqft"] = _finite_numeric(area * unit_key.map(SQFT_PER_UNIT))
+    out["area_marla"] = out["area_sqft"] / SQFT_PER_MARLA
+    out["area_unit"] = unit_key
+    out["price"] = _finite_numeric(out["price"])
+    out = out.loc[out["price"].gt(0) & out["area_sqft"].gt(0)].copy()
+    record("filter_invalid_price_and_area", before, len(out))
+
+    plots = _is_plot(out)
+    for column in ROOM_COLUMNS:
+        counts = _finite_numeric(out[column]).astype(float)
+        valid = counts.gt(0) & counts.mod(1).eq(0)
+        if column == "baths":
+            valid &= counts.le(20)  # The source includes a 403-bath entry.
+        out[column] = counts.where(valid).mask(plots, 0)
+
+    for column, bounds in COORDINATE_BOUNDS.items():
+        coords = _finite_numeric(out[column])
+        out[column] = coords.where(coords.between(*bounds))
+    # Keep coordinate pairs together so an imputed pair comes from one group.
+    missing_coordinates = out[list(COORDINATE_BOUNDS)].isna().any(axis=1)
+    out.loc[missing_coordinates, list(COORDINATE_BOUNDS)] = np.nan
+
+    dates = pd.to_datetime(out["date_added"], format="%m-%d-%Y", errors="coerce")
+    iso_dates = pd.to_datetime(out["date_added"], format="%Y-%m-%d", errors="coerce")
+    out["date_added"] = dates.fillna(iso_dates).dt.strftime("%Y-%m-%d")
 
     before = len(out)
-    out = convert_area_to_sqft(out)
-    record("convert_area_to_sqft", before, len(out), "1 Marla = 272.25 sq ft, 1 Kanal = 5445 sq ft")
-
-    before = len(out)
-    out = filter_residential_for_sale(out)
-    record("filter_residential_for_sale", before, len(out), "Kept For Sale residential/plot types only")
-
-    before = len(out)
-    out = filter_invalid_price_and_area(out)
-    record("filter_invalid_price_and_area", before, len(out), "Removed null/non-positive price or area_sqft")
+    known_ids = out["property_id"].notna()
+    out = out.loc[~(known_ids & out["property_id"].duplicated())]
+    record("remove_repeated_property_ids", before, len(out))
 
     if drop_reposted:
         before = len(out)
-        out = remove_reposted_duplicates(out)
-        record(
-            "remove_reposted_duplicates",
-            before,
-            len(out),
-            "Deduplicated identical listings across different property_id values",
-        )
+        # A match across dates can be a different property with the same attributes.
+        signature = [*LISTING_ATTRIBUTES, "price", "date_added"]
+        listings = out[signature].assign(area_sqft=out["area_sqft"].round(6))
+        out = out.loc[~listings.duplicated()]
+        record("remove_reposted_duplicates", before, len(out))
 
-    before = len(out)
-    out = handle_room_counts(out)
-    record(
-        "handle_room_counts",
-        before,
-        len(out),
-        "Plot beds/baths set to 0; non-plot <=0 and baths>20 set to NaN for train-only imputation",
-    )
+    return out.reset_index(drop=True), audit
 
-    before = len(out)
-    out = clean_coordinates(out)
-    record(
-        "clean_coordinates",
-        before,
-        len(out),
-        "Out-of-bounds Pakistan lat/lon set to NaN for train-only imputation",
-    )
 
-    before = len(out)
-    out = normalize_date_column(out)
-    record("normalize_date_column", before, len(out), "Normalized date_added to ISO YYYY-MM-DD")
-
-    return out, audit
+def listing_groups(df: pd.DataFrame) -> pd.Series:
+    """Keep possible reposts together during splitting and cross-validation."""
+    attributes = df[list(LISTING_ATTRIBUTES)].assign(area_sqft=df["area_sqft"].round(6))
+    return pd.util.hash_pandas_object(attributes, index=False)
 
 
 def compute_iqr_bounds(series: pd.Series, multiplier: float = 1.5) -> IQRBounds:
-    values = pd.to_numeric(series, errors="coerce").dropna()
+    if not isfinite(multiplier) or multiplier < 0:
+        raise ValueError("IQR multiplier must be finite and non-negative.")
+    values = _finite_numeric(series).dropna()
     if values.empty:
-        raise ValueError("Cannot compute IQR bounds on an empty series.")
-    q1 = float(values.quantile(0.25))
-    q3 = float(values.quantile(0.75))
+        raise ValueError("Cannot compute IQR bounds without finite values.")
+    q1, q3 = (float(value) for value in values.quantile([0.25, 0.75]))
     iqr = q3 - q1
-    lower = q1 - multiplier * iqr
-    upper = q3 + multiplier * iqr
     return IQRBounds(
-        q1=q1,
-        q3=q3,
-        iqr=iqr,
-        lower=lower,
-        upper=upper,
-        multiplier=multiplier,
+        q1, q3, iqr, q1 - multiplier * iqr, q3 + multiplier * iqr, multiplier
     )
 
 
 def fit_preprocessing_params(
     train_df: pd.DataFrame,
-    numeric_cols: Sequence[str] = DEFAULT_NUMERIC_IMPUTE_COLS,
-    categorical_cols: Sequence[str] = DEFAULT_CATEGORICAL_IMPUTE_COLS,
+    numeric_cols: Sequence[str] = NUMERIC_COLUMNS,
+    categorical_cols: Sequence[str] = CATEGORICAL_COLUMNS,
     iqr_columns: Sequence[str] = ("price", "area_sqft"),
     iqr_multiplier: float = 1.5,
 ) -> PreprocessingParams:
-    is_plot = (
-        train_df["property_type"].str.lower().isin(PLOT_PROPERTY_TYPES)
-        if "property_type" in train_df.columns
-        else pd.Series(False, index=train_df.index)
-    )
-    medians: dict[str, float] = {}
-    for col in numeric_cols:
-        if col not in train_df.columns:
-            continue
-        source = train_df.loc[~is_plot, col] if col in {"bedrooms", "baths"} else train_df[col]
-        numeric = pd.to_numeric(source, errors="coerce").dropna()
-        if not numeric.empty:
-            medians[col] = float(numeric.median())
+    """Fit medians, modes and Tukey fences on the current training fold."""
+    if train_df.empty:
+        raise ValueError("Cannot fit preprocessing on an empty training set.")
+    if "price" in numeric_cols or "price" in categorical_cols:
+        raise ValueError("Price is the target and cannot be imputed.")
+    plots = _is_plot(train_df)
+    medians = {}
+    for column in numeric_cols:
+        if column in train_df:
+            values = _finite_numeric(train_df[column])
+            if column in ROOM_COLUMNS:
+                values = values.loc[~plots & values.gt(0)]
+            median = values.median() if values.notna().any() else np.nan
+            if pd.notna(median):
+                medians[column] = float(median)
 
-    modes: dict[str, str] = {}
-    for col in categorical_cols:
-        if col not in train_df.columns:
-            continue
-        mode_vals = train_df[col].dropna().mode()
-        modes[col] = str(mode_vals.iloc[0]) if not mode_vals.empty else "Unknown"
+    modes = {}
+    for column in categorical_cols:
+        if column in train_df:
+            values = train_df[column].mode()
+            modes[column] = str(values.iloc[0]) if not values.empty else "Unknown"
 
-    city_coord_medians: dict[str, dict[str, float]] = {}
-    if {"city", "latitude", "longitude"}.issubset(train_df.columns):
-        grouped = train_df.groupby("city")[["latitude", "longitude"]].median()
-        for city_name, row in grouped.iterrows():
-            entry: dict[str, float] = {}
-            if pd.notna(row["latitude"]):
-                entry["latitude"] = float(row["latitude"])
-            if pd.notna(row["longitude"]):
-                entry["longitude"] = float(row["longitude"])
-            if entry:
-                city_coord_medians[str(city_name)] = entry
+    city_medians = {}
+    if "city" in train_df:
+        for column in COORDINATE_BOUNDS:
+            if column in medians:
+                coords = _finite_numeric(train_df[column])
+                grouped = coords.groupby(train_df["city"]).median().dropna()
+                city_medians[column] = grouped.to_dict()
 
-    iqr_bounds: dict[str, IQRBounds] = {}
-    for col in iqr_columns:
-        if col in train_df.columns:
-            iqr_bounds[col] = compute_iqr_bounds(train_df[col], multiplier=iqr_multiplier)
-
-    return PreprocessingParams(
-        numeric_medians=medians,
-        categorical_modes=modes,
-        iqr_bounds=iqr_bounds,
-        iqr_multiplier=iqr_multiplier,
-        city_coord_medians=city_coord_medians,
-    )
+    bounds = {
+        column: compute_iqr_bounds(train_df[column], multiplier=iqr_multiplier)
+        for column in iqr_columns
+        if column in train_df
+    }
+    return PreprocessingParams(medians, modes, bounds, city_medians)
 
 
 def apply_fitted_preprocessing(
     df: pd.DataFrame,
     params: PreprocessingParams,
-    outlier_mode: Literal["filter", "clip", "flag", "none"] = "filter",
+    outlier_mode: OutlierMode = "none",
+    *,
+    treat_price: bool = False,
 ) -> pd.DataFrame:
+    """Apply fitted statistics. Enable price treatment only on training data."""
+    if outlier_mode not in {"none", "filter", "clip", "flag"}:
+        raise ValueError(f"Unsupported outlier mode: {outlier_mode}")
+
     out = df.copy()
-
-    for col, mode_val in params.categorical_modes.items():
-        if col in out.columns:
-            out[col] = out[col].fillna(mode_val)
-
-    if {"city", "latitude", "longitude"}.issubset(out.columns):
-        for col in ("latitude", "longitude"):
-            missing = out[col].isna()
-            if missing.any():
-                mapped = out.loc[missing, "city"].map(
-                    lambda c: params.city_coord_medians.get(str(c), {}).get(col)
-                )
-                out.loc[missing, col] = mapped
-
-    is_plot = (
-        out["property_type"].str.lower().isin(PLOT_PROPERTY_TYPES)
-        if "property_type" in out.columns
-        else pd.Series(False, index=out.index)
-    )
-    for col, median_val in params.numeric_medians.items():
-        if col not in out.columns:
+    plots = _is_plot(out)
+    for column in dict.fromkeys((*params.numeric_medians, *ROOM_COLUMNS)):
+        if column not in out:
             continue
-        out[col] = pd.to_numeric(out[col], errors="coerce")
-        if col in {"bedrooms", "baths"}:
-            out.loc[is_plot, col] = 0.0
-            out.loc[~is_plot & out[col].isna(), col] = median_val
-        else:
-            out[col] = out[col].fillna(median_val)
+        values = _finite_numeric(out[column]).astype(float)
+        if column in ROOM_COLUMNS:
+            values = values.where(values.gt(0)).mask(plots, 0)
+        if column in params.city_coord_medians and "city" in out:
+            values = values.fillna(out["city"].map(params.city_coord_medians[column]))
+        if column in params.numeric_medians:
+            values = values.fillna(params.numeric_medians[column])
+        out[column] = values
 
-    if outlier_mode == "none" or not params.iqr_bounds:
+    for column, mode in params.categorical_modes.items():
+        if column in out:
+            out[column] = out[column].fillna(mode)
+
+    if outlier_mode == "none":
         return out.reset_index(drop=True)
 
-    keep_mask = pd.Series(True, index=out.index)
-    for col, bounds in params.iqr_bounds.items():
-        if col not in out.columns:
+    keep = pd.Series(True, index=out.index)
+    for column, bounds in params.iqr_bounds.items():
+        if column not in out or (column == "price" and not treat_price):
             continue
-        low = max(0.0, bounds.lower)
-        high = bounds.upper
-        is_outlier = (out[col] < low) | (out[col] > high)
+        values = _finite_numeric(out[column])
+        outside = values.lt(bounds.lower) | values.gt(bounds.upper)
         if outlier_mode == "flag":
-            out[f"{col}_is_outlier"] = is_outlier
+            out[f"{column}_is_outlier"] = outside.fillna(False)
         elif outlier_mode == "clip":
-            out[col] = out[col].clip(lower=low, upper=high)
-        elif outlier_mode == "filter":
-            keep_mask &= ~is_outlier
+            out[column] = values.clip(bounds.lower, bounds.upper)
+            if column == "area_sqft" and "area_marla" in out:
+                out["area_marla"] = out[column] / SQFT_PER_MARLA
         else:
-            raise ValueError(f"Unsupported outlier_mode: {outlier_mode}")
+            keep &= ~outside.fillna(False)
 
-    if outlier_mode == "filter":
-        out = out.loc[keep_mask]
-    return out.reset_index(drop=True)
+    return out.loc[keep].reset_index(drop=True)
 
 
 def save_processed_dataset(
@@ -475,9 +290,41 @@ def save_processed_dataset(
     processed_dir: Path | str = PROCESSED_DATA_DIR,
 ) -> Path:
     target_dir = Path(processed_dir)
-    if not target_dir.is_absolute() and not target_dir.exists():
-        target_dir = Path(__file__).resolve().parents[1] / target_dir
     target_dir.mkdir(parents=True, exist_ok=True)
     output_path = target_dir / filename
-    df.to_csv(output_path, index=False)
+    with NamedTemporaryFile(dir=target_dir, suffix=".tmp", delete=False) as handle:
+        temporary_path = Path(handle.name)
+    try:
+        df.to_csv(temporary_path, index=False)
+        temporary_path.replace(output_path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
     return output_path
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Clean residential sale listings.")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--raw-dir", type=Path, default=RAW_DATA_DIR)
+    source.add_argument("--download", action="store_true", help="Use KaggleHub.")
+    parser.add_argument("--output-dir", type=Path, default=PROCESSED_DATA_DIR)
+    args = parser.parse_args()
+
+    try:
+        raw_dir = download_raw_dataset() if args.download else args.raw_dir
+        raw = load_raw_dataset(raw_dir=raw_dir)
+        cleaned, audit = clean_raw_dataset(raw)
+        if cleaned.empty:
+            raise ValueError(
+                "No valid residential sale listings remain after cleaning."
+            )
+        path = save_processed_dataset(cleaned, processed_dir=args.output_dir)
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"{error}\n")
+
+    print(pd.DataFrame(audit).to_string(index=False))
+    print(f"Saved {len(cleaned):,} listings to {path}")
+
+
+if __name__ == "__main__":
+    main()

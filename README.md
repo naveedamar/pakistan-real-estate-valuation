@@ -57,10 +57,16 @@ pakistan-real-estate-valuation/
 │   ├── raw/
 │   └── processed/
 ├── notebooks/
+│   ├── 01_data_inspection.ipynb
+│   └── 02_data_preprocessing.ipynb
 ├── src/
+│   ├── data_loader.py
+│   └── preprocessing.py
 ├── models/
 ├── reports/
 ├── tests/
+│   └── test_preprocessing.py
+├── .streamlit/
 ├── app.py
 ├── requirements.txt
 ├── README.md
@@ -94,21 +100,46 @@ pakistan-real-estate-valuation/
 
 ## Installation
 
-Create a virtual environment:
+From the repository root, create and activate a Python 3.13 virtual environment,
+then install the project dependencies.
 
 ```bash
-python3 -m venv .venv
+python3.13 -m venv .venv
 source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-Install project dependencies once populated:
+### Method 1 — Manual Download
+
+Download the ZIP from [Zameen.com Property Data Pakistan on Kaggle](https://www.kaggle.com/datasets/huzzefakhan/zameencom-property-data-pakistan).
+Extract `Property.csv` directly to `data/raw/Property.csv`. The inspection
+notebook can also read `data/raw/Property_with_Feature_Engineering.csv` if you
+extract it. The pipeline uses `Property.csv`.
 
 ```bash
-pip install -r requirements.txt
+python -m src.preprocessing
 ```
 
-Run the Streamlit application once implemented:
+### Method 2 — KaggleHub
+
+Install KaggleHub and run the pipeline with `--download`. KaggleHub extracts the
+dataset to its local cache (`~/.cache/kagglehub/` by default, or the directory set
+by `KAGGLEHUB_CACHE`). The pipeline reads `Property.csv` from the versioned
+directory KaggleHub returns. This public dataset can be downloaded without
+authentication. [KaggleHub documentation](https://github.com/Kaggle/kagglehub#usage)
 
 ```bash
-streamlit run app.py
+python -m pip install "kagglehub>=1,<2"
+python -m src.preprocessing --download
 ```
+
+Both methods write `data/processed/cleaned_properties.csv`. The CSV contains
+cleaned residential sale listings before imputation or IQR treatment. Use it for
+EDA. The preprocessing notebook shows how to split by listing group, fit medians
+and Tukey fences on the training partition, and preserve the holdout prices and
+rows. The data contains historical asking prices.
+
+To open the notebooks, install JupyterLab with
+`python -m pip install jupyterlab` and start it with `python -m jupyterlab`.
+Set `use_kagglehub = True` in the setup cell to use KaggleHub's
+cache. Run the tests with `python -m pytest`.

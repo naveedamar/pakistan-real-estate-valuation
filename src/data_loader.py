@@ -7,9 +7,11 @@ from typing import Any, Sequence
 
 import pandas as pd
 
-RAW_DATA_DIR = Path("data/raw")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
 DEFAULT_RAW_FILENAME = "Property.csv"
 ENGINEERED_RAW_FILENAME = "Property_with_Feature_Engineering.csv"
+DATASET_HANDLE = "huzzefakhan/zameencom-property-data-pakistan"
 
 SENSITIVE_COLUMNS: tuple[str, ...] = ("agency", "agent", "page_url")
 
@@ -33,33 +35,41 @@ EXPECTED_RAW_COLUMNS: tuple[str, ...] = (
     "agent",
 )
 
-AREA_PATTERN = re.compile(r"^\s*([+-]?\d+(?:,\d{3})*(?:\.\d+)?)\s*(.*?)\s*$")
+REQUIRED_RAW_COLUMNS = tuple(
+    column for column in EXPECTED_RAW_COLUMNS if column not in SENSITIVE_COLUMNS
+)
+AREA_PATTERN = re.compile(
+    r"^\s*([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|[+-]?\.\d+)"
+    r"\s*([A-Za-z][A-Za-z.\s]*)\s*$"
+)
 
 
-def resolve_raw_path(
-    filename: str = DEFAULT_RAW_FILENAME,
-    raw_dir: Path | str = RAW_DATA_DIR,
-) -> Path:
-    base_dir = Path(raw_dir)
-    candidate = base_dir / filename
-    if candidate.exists():
-        return candidate
-    if not base_dir.is_absolute():
-        repo_candidate = Path(__file__).resolve().parents[1] / base_dir / filename
-        if repo_candidate.exists():
-            return repo_candidate
-    return candidate
+def download_raw_dataset() -> Path:
+    """Return KaggleHub's cache directory for the public dataset."""
+    try:
+        from kagglehub import dataset_download
+    except ModuleNotFoundError as error:
+        if error.name != "kagglehub":
+            raise
+        raise ValueError(
+            'Install KaggleHub with: python -m pip install "kagglehub>=1,<2"'
+        ) from error
+
+    directory = Path(dataset_download(DATASET_HANDLE))
+    if not (directory / DEFAULT_RAW_FILENAME).is_file():
+        raise FileNotFoundError(f"{DEFAULT_RAW_FILENAME} not found in {directory}")
+    return directory
 
 
 def detect_delimiter(file_path: Path | str) -> str:
     path = Path(file_path)
-    with path.open("r", encoding="utf-8", errors="replace", newline="") as handle:
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
         sample = handle.readline()
     try:
         dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
         return dialect.delimiter
-    except csv.Error:
-        return ";" if sample.count(";") > sample.count(",") else ","
+    except csv.Error as error:
+        raise ValueError(f"Could not identify the CSV delimiter in {path}") from error
 
 
 def load_raw_dataset(
@@ -67,11 +77,27 @@ def load_raw_dataset(
     raw_dir: Path | str = RAW_DATA_DIR,
     sep: str | None = None,
 ) -> pd.DataFrame:
-    file_path = resolve_raw_path(filename=filename, raw_dir=raw_dir)
+    file_path = Path(raw_dir) / filename
     if not file_path.is_file():
         raise FileNotFoundError(f"Raw dataset file not found: {file_path}")
     delimiter = sep if sep is not None else detect_delimiter(file_path)
-    return pd.read_csv(file_path, sep=delimiter, low_memory=False)
+    if len(delimiter) == 1:
+        with file_path.open(encoding="utf-8-sig", newline="") as handle:
+            header = next(csv.reader(handle, delimiter=delimiter), [])
+        if len(header) != len(set(header)):
+            raise ValueError(f"Repeated column names in {file_path}")
+    df = pd.read_csv(file_path, sep=delimiter, low_memory=False)
+    if filename == DEFAULT_RAW_FILENAME:
+        require_raw_columns(df)
+    return df
+
+
+def require_raw_columns(df: pd.DataFrame) -> None:
+    if not df.columns.is_unique:
+        raise ValueError("Raw data contains repeated column names.")
+    missing = sorted(set(REQUIRED_RAW_COLUMNS) - set(df.columns))
+    if missing:
+        raise ValueError(f"Raw data is missing required columns: {', '.join(missing)}")
 
 
 def validate_schema(
@@ -105,47 +131,23 @@ def summarize_missing_values(df: pd.DataFrame) -> pd.DataFrame:
     return summary.sort_values(by=["missing_count", "missing_pct"], ascending=False)
 
 
+def parse_area(series: pd.Series) -> tuple[pd.Series, pd.Series]:
+    parts = series.astype("string").str.extract(AREA_PATTERN)
+    values = pd.to_numeric(parts[0].str.replace(",", "", regex=False), errors="coerce")
+    return values, parts[1].str.strip()
+
+
 def parse_area_diagnostics(series: pd.Series) -> dict[str, Any]:
-    missing_count = int(series.isna().sum())
-    non_null = series.dropna().astype(str)
-    numeric_values: list[float] = []
-    units: list[str] = []
-    unparseable_samples: list[str] = []
-    unparseable_count = 0
-
-    for raw in non_null:
-        match = AREA_PATTERN.match(raw)
-        if not match:
-            unparseable_count += 1
-            if len(unparseable_samples) < 5:
-                unparseable_samples.append(raw)
-            continue
-        num_str, unit_str = match.group(1).replace(",", ""), match.group(2)
-        try:
-            value = float(num_str)
-        except ValueError:
-            unparseable_count += 1
-            if len(unparseable_samples) < 5:
-                unparseable_samples.append(raw)
-            continue
-        if not unit_str:
-            unparseable_count += 1
-            if len(unparseable_samples) < 5:
-                unparseable_samples.append(raw)
-            continue
-        numeric_values.append(value)
-        units.append(unit_str)
-
-    numeric_series = pd.Series(numeric_values, dtype="float64")
-    unit_series = pd.Series(units, dtype="object")
+    values, units = parse_area(series)
+    unparseable = series.notna() & values.isna()
     return {
-        "missing_count": missing_count,
-        "unparseable_count": unparseable_count,
-        "unparseable_samples": unparseable_samples,
-        "zero_or_negative_count": int((numeric_series <= 0).sum()),
-        "negative_count": int((numeric_series < 0).sum()),
-        "unit_counts": unit_series.value_counts().to_dict(),
-        "case_normalized_unit_counts": unit_series.str.strip().str.lower().value_counts().to_dict(),
+        "missing_count": int(series.isna().sum()),
+        "unparseable_count": int(unparseable.sum()),
+        "unparseable_samples": series[unparseable].head().tolist(),
+        "zero_or_negative_count": int(values.le(0).sum()),
+        "negative_count": int(values.lt(0).sum()),
+        "unit_counts": units.value_counts().to_dict(),
+        "case_normalized_unit_counts": units.str.casefold().value_counts().to_dict(),
     }
 
 
@@ -202,7 +204,13 @@ def summarize_dates(df: pd.DataFrame, column: str = "date_added") -> dict[str, A
 
 def summarize_categoricals(
     df: pd.DataFrame,
-    columns: Sequence[str] = ("province_name", "city", "property_type", "purpose", "location"),
+    columns: Sequence[str] = (
+        "province_name",
+        "city",
+        "property_type",
+        "purpose",
+        "location",
+    ),
     top_n: int = 15,
 ) -> dict[str, dict[str, Any]]:
     summaries: dict[str, dict[str, Any]] = {}
@@ -221,15 +229,6 @@ def summarize_categoricals(
     return summaries
 
 
-def safe_sample(
-    df: pd.DataFrame,
-    n: int = 5,
-    excluded_columns: Sequence[str] = SENSITIVE_COLUMNS,
-) -> pd.DataFrame:
-    keep_cols = [col for col in df.columns if col not in set(excluded_columns)]
-    return df[keep_cols].head(n)
-
-
 def inspect_dataset(
     df: pd.DataFrame,
     expected_columns: Sequence[str] | None = None,
@@ -245,10 +244,14 @@ def inspect_dataset(
         if "property_id" in df.columns
         else None
     )
-    dup_excluding_id_url = (
-        int(df.duplicated(subset=[c for c in df.columns if c not in {"property_id", "page_url"}]).sum())
-        if {"property_id", "page_url"}.intersection(df.columns)
-        else None
+    listing_columns = df.columns.difference(["property_id", "page_url"], sort=False)
+    dup_excluding_id_url = None
+    if 0 < len(listing_columns) < len(df.columns):
+        dup_excluding_id_url = int(df.duplicated(subset=listing_columns).sum())
+    area_diagnostics = (
+        parse_area_diagnostics(df["area"])
+        if "area" in df.columns
+        else {"present": False}
     )
     return {
         "rows": int(df.shape[0]),
@@ -265,9 +268,7 @@ def inspect_dataset(
         "baths_summary": summarize_numeric_column(df, "baths"),
         "latitude_summary": summarize_numeric_column(df, "latitude"),
         "longitude_summary": summarize_numeric_column(df, "longitude"),
-        "area_diagnostics": (
-            parse_area_diagnostics(df["area"]) if "area" in df.columns else {"present": False}
-        ),
+        "area_diagnostics": area_diagnostics,
         "date_summary": summarize_dates(df),
         "categorical_distributions": summarize_categoricals(df),
         "formatting_issues": summarize_formatting_issues(df),
