@@ -58,12 +58,15 @@ pakistan-real-estate-valuation/
 │   └── processed/
 ├── notebooks/
 │   ├── 01_data_inspection.ipynb
-│   └── 02_data_preprocessing.ipynb
+│   ├── 02_data_preprocessing.ipynb
+│   └── 03_exploratory_data_analysis.ipynb
 ├── src/
 │   ├── data_loader.py
+│   ├── eda.py
 │   └── preprocessing.py
 ├── models/
 ├── reports/
+│   └── figures/
 ├── tests/
 │   └── test_preprocessing.py
 ├── .streamlit/
@@ -134,12 +137,14 @@ python -m src.preprocessing --download
 ```
 
 Both methods write `data/processed/cleaned_properties.csv`. The CSV contains
-cleaned residential sale listings before imputation or IQR treatment. Use it for
-EDA. The preprocessing notebook shows how to split by listing group, fit medians
+cleaned residential sale listings before imputation or IQR treatment. Run
+[the EDA notebook](notebooks/03_exploratory_data_analysis.ipynb) from top to bottom
+to analyze that CSV and regenerate the figures in `reports/figures/`.
+The preprocessing notebook shows how to split by listing group, fit medians
 and Tukey fences on the training partition, and preserve the holdout prices and
 rows. The data contains historical asking prices.
 
 To open the notebooks, install JupyterLab with
 `python -m pip install jupyterlab` and start it with `python -m jupyterlab`.
-Set `use_kagglehub = True` in the setup cell to use KaggleHub's
-cache. Run the tests with `python -m pytest`.
+In the inspection and preprocessing notebooks, set `use_kagglehub = True` in
+the setup cell to use KaggleHub's cache. Run the tests with `python -m pytest`.
