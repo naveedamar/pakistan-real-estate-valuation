@@ -63,8 +63,10 @@ pakistan-real-estate-valuation/
 ├── src/
 │   ├── data_loader.py
 │   ├── eda.py
+│   ├── evaluation_plots.py
 │   ├── feature_engineering.py
 │   ├── knn.py
+│   ├── model_evaluation.py
 │   ├── preprocessing.py
 │   └── train_models.py
 ├── models/
@@ -73,6 +75,7 @@ pakistan-real-estate-valuation/
 │   └── metrics/
 ├── tests/
 │   ├── test_feature_engineering.py
+│   ├── test_model_evaluation.py
 │   ├── test_preprocessing.py
 │   └── test_train_models.py
 ├── .streamlit/
@@ -209,3 +212,38 @@ preprocessing in `models/linear_regression.joblib` and
 training vectors and asking prices. [The training report](reports/metrics/training_cv.json)
 records fold scores, configurations, timings, dependency versions, and artifact
 sizes. Use the recorded dependency versions when reloading the pipelines.
+
+### Phase 7 — Model Evaluation and Selection
+
+With the cleaned CSV and both Phase 6 artifacts available, run:
+
+```bash
+python -m src.model_evaluation
+```
+
+Both fitted models were evaluated on the same 22,252 reserved listings. Batch
+time includes preprocessing and prediction on one native thread.
+
+| Model | CV RMSE (PKR) | Test MAE (PKR) | Test MSE (PKR²) | Test RMSE (PKR) | Test R² | Batch time | Artifact size |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Multiple Linear Regression | 27,565,127 | 12,446,303 | 8.636 × 10¹⁴ | 29,386,400 | 0.5128 | 0.051 s | 19.0 KiB |
+| KNN, K=15, distance weights | 20,302,683 | 6,185,001 | 4.726 × 10¹⁴ | 21,739,515 | 0.7334 | 16.06 s | 919.5 KiB |
+
+**Public deployment model:** Multiple Linear Regression. Selection used the
+lowest training CV RMSE among public-release-eligible pipelines. KNN won the
+accuracy comparison but retains 89,532 training vectors and their asking prices.
+The verified public copy is `models/best_model.joblib`, with its input schema,
+evaluation results, dependency versions, and limitations in
+[the model metadata](models/best_model.metadata.json).
+
+Linear Regression returned nonpositive predictions for 13.6% of the holdout.
+Phase 8 should suppress these outputs and present supported predictions as
+historical asking-price estimates. Validate on newer, independently grouped
+listings before using the model for current-market estimates. For Community
+Cloud, use the Python and dependency versions in the metadata.
+[Streamlit deployment documentation](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy),
+[scikit-learn model persistence](https://scikit-learn.org/stable/model_persistence).
+
+See [the evaluation report](reports/metrics/test_evaluation.json) for metrics
+by city, property type, price band, neighborhood training support, and
+anonymized high-error cases. Figures are in `reports/figures/`.
