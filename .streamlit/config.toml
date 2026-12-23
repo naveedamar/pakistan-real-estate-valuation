@@ -30,21 +30,26 @@ chartCategoricalColors = ["#5359C9", "#9399BE", "#767CA4"]
 chartSequentialColors = ["#F0F1FF", "#E3E6FD", "#D0D5FA", "#B9BFF4", "#9FA7EC", "#858CDD", "#6C73D3", "#5359C9", "#444AB5", "#343984"]
 
 [theme.dark]
-backgroundColor = "#14151D"
-secondaryBackgroundColor = "#1E202B"
-textColor = "#F1F2F7"
-primaryColor = "#858BFF"
-borderColor = "#303343"
-dataframeHeaderBackgroundColor = "#272A3F"
-linkColor = "#A6ABFF"
-greenColor = "#16865C"
-greenTextColor = "#68D5A9"
-yellowColor = "#B7791F"
-yellowTextColor = "#E6B873"
-redColor = "#DC4545"
-redTextColor = "#FF9090"
-chartCategoricalColors = ["#858BFF", "#656B91", "#A1A5B7"]
-chartSequentialColors = ["#282B43", "#30355A", "#3C4272", "#484F8D", "#555EA7", "#646CC0", "#747AD9", "#858BFF", "#A6ABFF", "#C5C8FF"]
+backgroundColor = "#101012"
+secondaryBackgroundColor = "#222226"
+textColor = "#F4F4F5"
+primaryColor = "#818CF8"
+borderColor = "#303036"
+dataframeBorderColor = "#303036"
+dataframeHeaderBackgroundColor = "#222226"
+dataframeHeaderTextColor = "#A1A1AA"
+linkColor = "#818CF8"
+greenColor = "#34D399"
+greenTextColor = "#34D399"
+greenBackgroundColor = "#222226"
+yellowColor = "#FBBF24"
+yellowTextColor = "#FBBF24"
+yellowBackgroundColor = "#222226"
+redColor = "#F87171"
+redTextColor = "#F87171"
+redBackgroundColor = "#222226"
+chartCategoricalColors = ["#818CF8", "#71717A", "#A1A1AA"]
+chartSequentialColors = ["#303036", "#383849", "#42435D", "#4D4F73", "#575C8F", "#636AAF", "#707AD3", "#818CF8", "#A5B4FC", "#C7D2FE"]
 
 [client]
 toolbarMode = "viewer"

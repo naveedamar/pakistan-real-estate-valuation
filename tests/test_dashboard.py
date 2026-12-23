@@ -185,14 +185,27 @@ def test_market_filters_and_about_page(artifacts):
     _, data = artifacts
     app = app_page("Market Analytics")
     assert len(app.get("vega_lite_chart")) == 4
+    assert len(app.metric) == 4
+    assert app.metric[3].label == "Cities represented"
+    assert app.metric[3].value == str(len(data["catalog"]))
     app = app.selectbox[0].select("Karachi").run()
     app = app.selectbox[1].select("Flat").run()
     assert (
         app.metric[0].value
         == f"{market_segment(data, 'Karachi', 'Flat')['listings']:,}"
     )
+    assert app.metric[3].value == "1"
     about = app_page("About")
+    assert about.button_group(key="primary_nav").options == [
+        "Property Valuation",
+        "Market Analytics",
+        "About",
+    ]
     assert any("kaggle.com" in element.value for element in about.markdown)
+    assert any(
+        "developed to bring greater transparency" in element.value
+        for element in about.markdown
+    )
 
 
 def test_performance_uses_saved_assessment_protocol(artifacts):
@@ -207,7 +220,13 @@ def test_performance_uses_saved_assessment_protocol(artifacts):
         selected["cv_rmse"]
         == source["development_candidates"][key]["mean_fold_rmse_pkr"]
     )
-    app = app_page("Model Performance")
+    app = app_page("About")
+    assert [header.value for header in app.header] == [
+        "Project overview",
+        "Dataset and methodology",
+        "Model performance",
+        "Limitations and GitHub repository",
+    ]
     table = next(
         element.value
         for element in app.get("html")
@@ -220,7 +239,12 @@ def test_performance_uses_saved_assessment_protocol(artifacts):
         assert format_currency(row["rmse"]) in table
         assert format_currency(row["cv_rmse"]) in table
     assert table.count('class="production-row"') == 1
-    assert f"{protocol['internal_assessment_rows']:,}" in app.caption[0].value
+    assert any(
+        f"{protocol['internal_assessment_rows']:,}" in caption.value
+        for caption in app.caption
+    )
+    assert app.expander[0].label == "Earlier KNN hyperparameter search"
+    assert app.get("image")
 
 
 def test_native_themes_use_the_approved_palettes():
@@ -231,7 +255,7 @@ def test_native_themes_use_the_approved_palettes():
     assert config["client"]["toolbarMode"] == "viewer"
     for mode, accent, background in [
         ("light", "#5359C9", "#F6F7FB"),
-        ("dark", "#858BFF", "#14151D"),
+        ("dark", "#818CF8", "#101012"),
     ]:
         assert theme[mode]["primaryColor"] == accent
         assert theme[mode]["backgroundColor"] == background

@@ -1,12 +1,13 @@
 .stApp {
-    --surface: light-dark(#FFFFFF, #1E202B);
-    --secondary-text: light-dark(#70758A, #A1A5B7);
-    --muted-on-tint: light-dark(color-mix(in srgb, #70758A 86%, #20243A), #A1A5B7);
-    --accent: light-dark(#5359C9, #858BFF);
-    --accent-hover: light-dark(#444AB5, #A1A6FF);
-    --accent-ink: light-dark(#444AB5, #C5C8FF);
-    --accent-surface: light-dark(#EEF0FF, #282B41);
-    --border: light-dark(#E0E3EC, #303343);
+    --surface: light-dark(#FFFFFF, #18181B);
+    --secondary-text: light-dark(#70758A, #A1A1AA);
+    --muted-on-tint: light-dark(color-mix(in srgb, #70758A 86%, #20243A), #A1A1AA);
+    --accent: light-dark(#5359C9, #818CF8);
+    --primary-button: light-dark(#5359C9, #4F46E5);
+    --accent-hover: light-dark(#444AB5, #5550EA);
+    --accent-ink: light-dark(#444AB5, #818CF8);
+    --accent-surface: light-dark(#EEF0FF, #222226);
+    --border: light-dark(#E0E3EC, #303036);
 }
 [data-testid="stMainBlockContainer"] {
     max-width: none;
@@ -77,12 +78,14 @@
 .st-key-dashboard_metrics [data-testid="stMetric"] {
     background: var(--surface);
 }
-.st-key-estimate_action button:hover {
+.st-key-estimate_action button:enabled {
+    background-color: var(--primary-button);
+    border-color: var(--primary-button);
+    color: #FFFFFF;
+}
+.st-key-estimate_action button:enabled:hover {
     background-color: var(--accent-hover);
     border-color: var(--accent-hover);
-}
-.st-key-estimate_action button {
-    color: light-dark(#FFFFFF, #14151D);
 }
 .estimate-price {
     background: var(--accent-surface);

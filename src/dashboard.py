@@ -33,7 +33,7 @@ from src.data_loader import PROJECT_ROOT
 from src.prediction import predict_prices
 from src.preprocessing import SQFT_PER_MARLA, SQFT_PER_UNIT
 
-PAGES = ("Property Valuation", "Market Analytics", "Model Performance", "About")
+PAGES = ("Property Valuation", "Market Analytics", "About")
 SOURCE = "https://www.kaggle.com/datasets/huzzefakhan/zameencom-property-data-pakistan"
 REPOSITORY = "https://github.com/naveedamar/pakistan-real-estate-valuation"
 LOGGER = logging.getLogger(__name__)
@@ -119,7 +119,9 @@ def valuation(data: dict, metadata: dict) -> None:
         form_col, result_col = st.columns([0.45, 0.55])
     catalog = data["catalog"]
     cities = sorted(catalog)
-    with form_col, st.container(border=True, key="property_panel"):
+    with form_col, st.container(
+        border=True, key="property_panel", height="stretch"
+    ):
         st.subheader("Property details")
         city_col, type_col = st.columns([1, 1])
         with city_col:
@@ -180,7 +182,9 @@ def valuation(data: dict, metadata: dict) -> None:
         )
 
     signature = (city, neighborhood, property_type, area, unit, bedrooms, baths)
-    with result_col, st.container(border=True, key="estimate_panel"):
+    with result_col, st.container(
+        border=True, key="estimate_panel", height="stretch"
+    ):
         st.subheader("Valuation result")
         if run:
             st.session_state.pop("last_estimate", None)
@@ -273,14 +277,17 @@ def market_analytics(data: dict) -> None:
         )
     current = market_segment(data, city, kind)
     with st.container(key="dashboard_metrics"):
-        metrics = st.columns(3)
-    metrics[0].metric("Historical listings", f"{current['listings']:,}", border=True)
+        metrics = st.columns(4)
+    metrics[0].metric(
+        "Historical listings", f"{current['listings']:,}", border=True, height="stretch"
+    )
     metrics[1].metric(
         "Median asking price",
         format_currency(current["median_pkr"])
         if current["median_pkr"] is not None
         else "Unavailable",
         border=True,
+        height="stretch",
     )
     metrics[2].metric(
         "Median price / sq ft",
@@ -288,12 +295,26 @@ def market_analytics(data: dict) -> None:
         if current["median_pkr_per_sqft"] is not None
         else "Unavailable",
         border=True,
+        height="stretch",
+    )
+
+    cities_represented = sum(
+        row["listings"] > 0
+        for row in data["markets"]
+        if row["city"] is not None
+        and row["property_type"] == kind
+        and (city is None or row["city"] == city)
+    )
+    metrics[3].metric(
+        "Cities represented", cities_represented, border=True, height="stretch"
     )
 
     with st.container(key="market_charts"):
         city_col, property_col = st.columns(2)
         price_col, area_col = st.columns(2)
-    with city_col, st.container(border=True, key="dashboard_card_city"):
+    with city_col, st.container(
+        border=True, key="dashboard_card_city", height="stretch"
+    ):
         st.subheader("City comparison")
         st.caption("Applies the property type filter.")
         choice = st.segmented_control(
@@ -315,7 +336,9 @@ def market_analytics(data: dict) -> None:
         _chart(
             comparison_chart(rows, "city", metric, label, city), alt=f"{label} by city"
         )
-    with property_col, st.container(border=True, key="dashboard_card_type"):
+    with property_col, st.container(
+        border=True, key="dashboard_card_type", height="stretch"
+    ):
         st.subheader("Property type comparison")
         st.caption("Applies the city filter.")
         choice = st.segmented_control(
@@ -339,13 +362,17 @@ def market_analytics(data: dict) -> None:
             alt=f"{label} by property type",
         )
 
-    with price_col, st.container(border=True, key="dashboard_card_distribution"):
+    with price_col, st.container(
+        border=True, key="dashboard_card_distribution", height="stretch"
+    ):
         st.subheader("Asking price distribution")
         _chart(
             price_distribution(data, current),
             alt="Historical listings by asking-price band",
         )
-    with area_col, st.container(border=True, key="dashboard_card_density"):
+    with area_col, st.container(
+        border=True, key="dashboard_card_density", height="stretch"
+    ):
         st.subheader("Area and asking price")
         _chart(
             area_price_density(data, current),
@@ -395,9 +422,13 @@ def _performance_table(rows: list[dict]) -> None:
     )
 
 
-def model_performance(metadata: dict) -> None:
-    protocol, rows = _performance(METRICS_PATH, TRAINING_PATH, metadata)
-    st.title("Model performance")
+def _model_performance(metadata: dict) -> None:
+    st.header("Model performance")
+    try:
+        protocol, rows = _performance(METRICS_PATH, TRAINING_PATH, metadata)
+    except ArtifactError as error:
+        st.error(str(error))
+        return
     st.caption(
         f"Phase 7.1 internal assessment · {protocol['internal_assessment_rows']:,} listings from the original training partition. "
         f"The earlier {protocol['historical_holdout_rows_excluded']:,}-listing holdout was excluded."
@@ -407,16 +438,10 @@ def model_performance(metadata: dict) -> None:
     st.caption(
         "Model sizes refer to the saved full-fit artifacts. CV and internal assessment scores use their respective group partitions."
     )
-    with st.container(border=True, key="dashboard_card_validation"):
-        st.subheader("Validation and selection")
-        st.markdown(
-            "Five-fold grouped cross-validation kept potentially related listings together. "
-            "Gamma boosting had the lowest development RMSE among positive-price models eligible for public release. "
-            "KNN stays local because its artifact stores training vectors and asking prices."
-        )
-        st.caption(
-            "The assessment measures generalization within the historical snapshot. Expensive listings remain harder to estimate."
-        )
+    st.markdown(
+        "Gamma boosting had the lowest development RMSE among positive-price models eligible for public release. "
+        "KNN stays local because its artifact stores training vectors and asking prices."
+    )
     with st.expander("Earlier KNN hyperparameter search"):
         st.caption(
             "Phase 6 training cross-validation. This chart uses a separate protocol from the metrics above."
@@ -432,19 +457,29 @@ def model_performance(metadata: dict) -> None:
             st.caption("The earlier search figure is unavailable in this installation.")
 
 
-def about(data: dict) -> None:
+def about(data: dict, metadata: dict) -> None:
     st.title("About the engine")
-    st.caption(
-        "An academic project for exploring historical residential asking prices in Pakistan."
-    )
     with st.container(key="about_layout"):
         left, right = st.columns(2)
-    with left, st.container(border=True, key="dashboard_card_coverage"):
-        st.subheader("Data and coverage")
-        st.markdown(f"[Zameen.com Property Data Pakistan]({SOURCE})")
-        st.markdown("**Cities**  \n" + ", ".join(sorted(data["catalog"])))
+    with left, st.container(
+        border=True, key="dashboard_card_coverage", height="stretch"
+    ):
+        st.header("Project overview")
         st.markdown(
-            "**Property types**  \n"
+            "The Pakistan Real Estate Valuation Engine is a data science and machine learning "
+            "project developed to bring greater transparency to Pakistan's residential property market. "
+            "It estimates historical property asking prices based on location, property type, area, "
+            "bedrooms, and bathrooms. The platform combines price prediction, interactive market "
+            "analytics, and model evaluation in a single accessible dashboard."
+        )
+        st.markdown("**Cities**  \n" + ", ".join(sorted(data["catalog"])))
+    with right, st.container(
+        border=True, key="dashboard_card_method", height="stretch"
+    ):
+        st.header("Dataset and methodology")
+        st.markdown(f"[Zameen.com Property Data Pakistan]({SOURCE})")
+        st.markdown(
+            "**Property types:** "
             + ", ".join(
                 sorted(
                     {
@@ -455,30 +490,31 @@ def about(data: dict) -> None:
                 )
             )
         )
-        _history()
-    with right, st.container(border=True, key="dashboard_card_method"):
-        st.subheader("How valuations are made")
         st.markdown(
-            "Cleaned sale listings feed a fitted scikit-learn pipeline with grouped validation. "
+            "The scikit-learn pipeline was fitted on cleaned sale listings. "
             "Histogram Gradient Boosting with Gamma loss produces positive PKR estimates. "
-            "Neighborhood options come from the training catalog. Residential plots fall outside its coverage."
+            "Five-fold grouped cross-validation kept potentially related listings together."
         )
-        st.markdown("**Stack**  \nStreamlit · scikit-learn · pandas · Altair")
-        st.link_button("View the GitHub repository", REPOSITORY)
+    _model_performance(metadata)
+    st.header("Limitations and GitHub repository")
+    _history()
+    st.markdown(
+        "The assessment measures generalization within the historical snapshot. "
+        "Expensive listings remain harder to estimate. Neighborhoods come from the training catalog, "
+        "and residential plots fall outside the model’s coverage."
+    )
+    st.link_button("View the GitHub repository", REPOSITORY)
 
 
 def render_dashboard() -> None:
     page = _brand()
     try:
         metadata = _metadata(METADATA_PATH)
-        if page == "Model Performance":
-            model_performance(metadata)
-            return
         data = _market(MARKET_PATH, metadata)
         if page == "Market Analytics":
             market_analytics(data)
         elif page == "About":
-            about(data)
+            about(data, metadata)
         else:
             valuation(data, metadata)
     except ArtifactError as error:

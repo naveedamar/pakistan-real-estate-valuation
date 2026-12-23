@@ -302,9 +302,9 @@ python -m streamlit run app.py
 
 The dashboard uses the checked-in production Joblib pipeline, metadata, and
 aggregate market summary. It starts without downloading or reading the raw or
-cleaned CSV. It offers city-specific neighborhood selection, property valuation,
-interactive market comparisons, and model metrics from the Phase 7.1 internal
-assessment. The earlier Phase 6 tuning chart is labeled separately.
+cleaned CSV. **Property Valuation** offers city-specific neighborhood selection.
+**Market Analytics** provides interactive market comparisons. **About** includes
+the Phase 7.1 internal assessment and the separately labeled Phase 6 tuning chart.
 
 For Streamlit Community Cloud, select this repository, branch
 `release/production-readiness`, and `app.py` as the main file. Set the Python
