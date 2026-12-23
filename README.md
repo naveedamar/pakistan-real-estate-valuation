@@ -2,6 +2,8 @@
 
 A data science and machine learning project focused on analyzing Pakistan's real estate market and predicting property prices through statistical analysis, regression models, and an interactive web dashboard.
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://pakistan-real-estate-valuation.streamlit.app/)
+
 ## Project Overview
 
 This project aims to bring transparency to Pakistan's real estate market by providing data-driven property price estimates based on location, property type, area, bedrooms, and bathrooms.
