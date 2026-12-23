@@ -1,0 +1,53 @@
+[theme]
+base = "light"
+font = "Inter, system-ui, sans-serif"
+baseFontSize = 15
+headingFontSizes = ["1.87rem", "1.27rem", "1.12rem", "1rem", "0.93rem", "0.87rem"]
+headingFontWeights = [650, 620, 600, 600, 550, 550]
+metricValueFontSize = "1.65rem"
+metricValueFontWeight = 620
+baseRadius = "0.625rem"
+buttonRadius = "0.5rem"
+paddingTop = "0.35rem"
+paddingBottom = "1.5rem"
+showWidgetBorder = true
+
+[theme.light]
+backgroundColor = "#F6F7FB"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#20243A"
+primaryColor = "#5359C9"
+borderColor = "#E0E3EC"
+dataframeHeaderBackgroundColor = "#EEF0FF"
+linkColor = "#444AB5"
+greenColor = "#16865C"
+greenTextColor = "#146746"
+yellowColor = "#B7791F"
+yellowTextColor = "#80520F"
+redColor = "#DC4545"
+redTextColor = "#A42C2C"
+chartCategoricalColors = ["#5359C9", "#9399BE", "#767CA4"]
+chartSequentialColors = ["#F0F1FF", "#E3E6FD", "#D0D5FA", "#B9BFF4", "#9FA7EC", "#858CDD", "#6C73D3", "#5359C9", "#444AB5", "#343984"]
+
+[theme.dark]
+backgroundColor = "#14151D"
+secondaryBackgroundColor = "#1E202B"
+textColor = "#F1F2F7"
+primaryColor = "#858BFF"
+borderColor = "#303343"
+dataframeHeaderBackgroundColor = "#272A3F"
+linkColor = "#A6ABFF"
+greenColor = "#16865C"
+greenTextColor = "#68D5A9"
+yellowColor = "#B7791F"
+yellowTextColor = "#E6B873"
+redColor = "#DC4545"
+redTextColor = "#FF9090"
+chartCategoricalColors = ["#858BFF", "#656B91", "#A1A5B7"]
+chartSequentialColors = ["#282B43", "#30355A", "#3C4272", "#484F8D", "#555EA7", "#646CC0", "#747AD9", "#858BFF", "#A6ABFF", "#C5C8FF"]
+
+[client]
+toolbarMode = "viewer"
+
+[browser]
+gatherUsageStats = false

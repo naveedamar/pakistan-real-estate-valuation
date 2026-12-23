@@ -287,3 +287,36 @@ Pass a DataFrame with `city`, `location`, `property_type`, `area_sqft`,
 and a measured positive area. The model can handle an unfamiliar neighborhood
 or missing room counts. Invalid inputs or outputs raise an error. Use fresh,
 later-period listings for current-market validation.
+
+### Phase 8 — Streamlit Dashboard
+
+From the repository root, install the requirements in a Python 3.13 environment
+and start the app.
+
+```bash
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+The dashboard uses the checked-in production Joblib pipeline, metadata, and
+aggregate market summary. It starts without downloading or reading the raw or
+cleaned CSV. It offers city-specific neighborhood selection, property valuation,
+interactive market comparisons, and model metrics from the Phase 7.1 internal
+assessment. The earlier Phase 6 tuning chart is labeled separately.
+
+Porcelain & Indigo is the light design. Use **Theme** in Streamlit’s app menu
+to choose **Light**, **Dark**, or **System**.
+
+Valuations describe asking prices for August 2018 to August 2019. The dashboard
+uses 272.25 sq ft per Marla and 5,445 sq ft per Kanal. When the entered area
+falls outside the central training range for the selected city and property
+type, the result includes a coverage warning. Residential plots are outside
+the model’s training coverage.
+
+To regenerate the [market summary](reports/dashboard/market_summary.json)
+locally, run `python -m src.build_dashboard_data` with the matching cleaned CSV.
+Published distributions contain grouped counts and omit cells with fewer than
+10 listings. The dashboard exposes no listing-level rows.
+
+See the [desktop and mobile screenshots](reports/screenshots/) for both
+themes and the [previous design](reports/screenshots/before/).

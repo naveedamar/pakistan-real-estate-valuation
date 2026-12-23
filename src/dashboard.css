@@ -1,0 +1,226 @@
+.stApp {
+    --surface: light-dark(#FFFFFF, #1E202B);
+    --secondary-text: light-dark(#70758A, #A1A5B7);
+    --muted-on-tint: light-dark(color-mix(in srgb, #70758A 86%, #20243A), #A1A5B7);
+    --accent: light-dark(#5359C9, #858BFF);
+    --accent-hover: light-dark(#444AB5, #A1A6FF);
+    --accent-ink: light-dark(#444AB5, #C5C8FF);
+    --accent-surface: light-dark(#EEF0FF, #282B41);
+    --border: light-dark(#E0E3EC, #303343);
+}
+[data-testid="stMainBlockContainer"] {
+    max-width: none;
+    padding-inline: clamp(1rem, 2.1vw, 2rem);
+}
+[data-testid="stMainBlockContainer"] h1,
+[data-testid="stMainBlockContainer"] h2 {
+    letter-spacing: -.025em;
+    line-height: 1.22;
+    padding: 0;
+}
+.dashboard-brand {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+}
+.dashboard-mark {
+    display: inline-flex;
+    flex: 0 0 32px;
+    height: 32px;
+    align-items: end;
+    justify-content: center;
+    gap: 3px;
+    padding-bottom: 8px;
+    border-radius: 8px;
+    background: var(--accent-surface);
+}
+.dashboard-mark i {
+    background: var(--accent);
+    width: 3px;
+    height: 8px;
+    border-radius: 1px;
+}
+.dashboard-mark i:nth-child(2) { height: 15px; }
+.dashboard-mark i:nth-child(3) { height: 11px; }
+.brand-title {
+    line-height: 1.2;
+    font-weight: 650;
+    letter-spacing: -.015em;
+}
+.brand-subtitle, .dashboard-subtext {
+    color: var(--secondary-text);
+    font-size: .87rem;
+}
+.brand-subtitle {
+    color: var(--muted-on-tint);
+    margin-top: .08rem;
+}
+.st-key-dashboard_header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: .65rem;
+}
+.st-key-primary_nav button {
+    min-height: 37px;
+}
+.st-key-primary_nav button[aria-checked="true"],
+.st-key-primary_nav button[aria-pressed="true"] {
+    background: var(--accent-surface);
+    color: var(--accent-ink);
+}
+.st-key-property_panel,
+.st-key-estimate_panel,
+.st-key-performance_panel,
+[class*="st-key-dashboard_card_"] {
+    background: var(--surface);
+    border-radius: 10px;
+}
+.st-key-dashboard_metrics [data-testid="stMetric"] {
+    background: var(--surface);
+}
+.st-key-estimate_action button:hover {
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
+}
+.st-key-estimate_action button {
+    color: light-dark(#FFFFFF, #14151D);
+}
+.estimate-price {
+    background: var(--accent-surface);
+    border-radius: 8px;
+    padding: .85rem 1rem;
+}
+.estimate-label {
+    color: var(--accent-ink);
+    font-size: .87rem;
+    font-weight: 600;
+    display: block;
+}
+.estimate-value {
+    font-size: clamp(2rem, 3vw, 2.65rem);
+    line-height: 1.12;
+    font-weight: 670;
+    letter-spacing: -.05em;
+    margin: .3rem 0;
+    overflow-wrap: anywhere;
+}
+.estimate-description {
+    color: var(--muted-on-tint);
+    font-size: .93rem;
+    margin: .15rem 0;
+}
+.history-note {
+    color: var(--muted-on-tint);
+    font-size: .87rem;
+    padding: .6rem .75rem;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-surface);
+    border-radius: 0 6px 6px 0;
+    line-height: 1.5;
+}
+.comparison-note {
+    padding-top: .65rem;
+    border-top: 1px solid var(--border);
+}
+.comparison-note strong {
+    font-size: 1.14rem;
+    font-weight: 650;
+}
+.performance-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .93rem;
+    font-variant-numeric: tabular-nums;
+}
+.performance-table th, .performance-table td {
+    padding: .73rem .65rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+.performance-table thead th {
+    color: var(--secondary-text);
+    font-size: .81rem;
+    font-weight: 620;
+    vertical-align: bottom;
+}
+.performance-table tbody th {
+    font-weight: 610;
+}
+.performance-table tbody tr:last-child > * {
+    border-bottom: 0;
+}
+.performance-table .production-row {
+    background: var(--accent-surface);
+}
+.performance-table .production-row th {
+    box-shadow: inset 2px 0 var(--accent);
+}
+.performance-table .estimate-label {
+    margin-top: .15rem;
+    font-size: .79rem;
+}
+@media (max-width: 800px) {
+    .st-key-dashboard_header [data-testid="stHorizontalBlock"],
+    .st-key-valuation_layout [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-estimate_panel),
+    .st-key-market_charts [data-testid="stHorizontalBlock"],
+    .st-key-about_layout [data-testid="stHorizontalBlock"] {
+        flex-direction: column;
+        gap: .75rem;
+    }
+    .st-key-dashboard_header [data-testid="stColumn"],
+    .st-key-valuation_layout [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-estimate_panel) > [data-testid="stColumn"],
+    .st-key-market_charts [data-testid="stColumn"],
+    .st-key-about_layout [data-testid="stColumn"] {
+        width: 100%;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
+@media (max-width: 650px) {
+    .performance-table thead {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
+    .performance-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        border-bottom: 1px solid var(--border);
+    }
+    .performance-table tbody tr:last-child {
+        border-bottom: 0;
+    }
+    .performance-table tbody th {
+        grid-column: 1 / -1;
+    }
+    .performance-table tbody td {
+        border-bottom: 0;
+        overflow-wrap: anywhere;
+    }
+    .performance-table td::before {
+        content: attr(data-label);
+        display: block;
+        color: var(--secondary-text);
+        font-size: .8rem;
+    }
+}
+@media (max-width: 490px) {
+    .st-key-primary_nav button {
+        flex: 1 1 44%;
+    }
+    .st-key-primary_nav [role="group"] {
+        flex-wrap: wrap;
+    }
+}
+@media (350px <= width <= 600px) {
+    .st-key-property_panel [data-testid="stHorizontalBlock"] {
+        flex-wrap: nowrap;
+        gap: .6rem;
+    }
+    .st-key-property_panel [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+        min-width: 0;
+        flex: 1 1 0;
+        width: auto;
+    }
+}
