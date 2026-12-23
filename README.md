@@ -304,6 +304,11 @@ cleaned CSV. It offers city-specific neighborhood selection, property valuation,
 interactive market comparisons, and model metrics from the Phase 7.1 internal
 assessment. The earlier Phase 6 tuning chart is labeled separately.
 
+For Streamlit Community Cloud, select this repository, branch
+`release/production-readiness`, and `app.py` as the main file. Set the Python
+version to 3.13 in Advanced settings; the production artifact requires the
+scikit-learn version pinned in `requirements.txt`. No secrets are required.
+
 Porcelain & Indigo is the light design. Use **Theme** in Streamlit’s app menu
 to choose **Light**, **Dark**, or **System**.
 
